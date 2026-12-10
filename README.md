@@ -6,7 +6,7 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 
 > Samet Koçan • Reklamsız Retro Oyun Portalı
 
-## Oyunlar (1. paket)
+## Oyunlar
 
 | Oyun | Oyuncu | Kontroller |
 |---|---|---|
@@ -15,6 +15,11 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 | Elektrik Adam (7 düşman türü + boss, antrenman modu) | 1P | ← → ↑(x2) ↓ blok • A yumruk • S tekme • D elektrik • F zaman bükme • Shift / ←← atılma |
 | Yerçekimi Koşucusu (4 harita, testereler, bitiş çizgisi; botlu veya botsuz) | 1P / 2P / 4P | 1P: Space • 2P: W / ↑ • 4P: Q / P / C / M |
 | Kafa Topu: Arena Futbol | 1P (bot) / 2P | P1: A D W + Space • P2: ← → ↑ + Enter |
+| Zombi Kuşatması (sonsuz dalga, 4 bölge, kayıt noktaları, 6 silah, x10 kombo) | 1P / 2P co-op | P1: WASD + Space, Q silah • P2: Oklar + Enter, Sağ Shift silah |
+| Korsan Topu (15 bölümlük kampanya, rüzgar, yıkılan bloklar) | 1P (bot) / 2P | Fare: nişan + tıkla • veya ← → açı, ↑ ↓ güç, Space ateş, 1-2-3 mühimmat |
+| Kule Savunma (4 harita x 10 dalga + Zor mod, 3 kule x 3 seviye, meteor) | 1P | Fare • 1/2/3 kur, U yükselt, S sat, Space dalga, F hız, M meteor |
+| Balon Avcısı (30 bölüm, 6 dünya, güçlendirmeler) | 1P / 2P | P1: A D + W zıpkın • P2: ← → + ↑ zıpkın |
+| Usta Parkurcu (16 park bölümü, 3 çarpma hakkı, yıldızlar) | 1P | ↑ gaz • ↓ fren / geri vites • ← → direksiyon • Space el freni |
 
 Her oyunda: **R** yeniden başlat, **Esc** duraklat. Üst barda Ana Menü / Yeniden Başlat / Mod / Ses düğmeleri var.
 Rekorlar ve açılan bölümler tarayıcının `localStorage`'ında saklanır ve ana ekrandaki kartlarda görünür.
@@ -80,3 +85,4 @@ Portal.register('id', {
 
 Ortak yardımcılar `RG` nesnesinde: `RG.text`, `RG.Particles`, `RG.clamp`, `RG.rand`, `RG.dist`, `RG.angleDiff`, `RG.rectsOverlap`.
 Yeni kategori gerekirse `app.js` içindeki `CATEGORIES` dizisine ekle.
+Fare kullanan oyunlar (Korsan Topu, Kule Savunma) fare dinleyicilerini `host.canvas` üzerine kendileri ekler ve `destroy()` içinde kaldırır.

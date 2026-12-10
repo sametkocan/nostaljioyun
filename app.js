@@ -196,7 +196,7 @@
   /* ---------------- Portal ---------------- */
   const Portal = (window.Portal = {
     entries: [], impls: {}, current: null,
-    CATEGORIES: ['Tümü', '2 Kişilik', 'Aksiyon', 'Refleks', 'Spor'],
+    CATEGORIES: ['Tümü', '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Beceri', 'Spor'],
 
     /** registry.js bu fonksiyonla oyun listesini verir */
     list(entries) { this.entries = entries; },
@@ -384,7 +384,9 @@
       ov.innerHTML = '<h2></h2><p>Bir mod seç</p><div class="mode-list"></div>';
       ov.querySelector('h2').textContent = cur.entry.title;
       const list = ov.querySelector('.mode-list');
-      this.getModes().forEach((m, i) => {
+      const modes = this.getModes();
+      if (modes.length > 9) list.classList.add('many');
+      modes.forEach((m, i) => {
         const b = document.createElement('button');
         b.className = 'mode-btn';
         b.disabled = !!m.locked;

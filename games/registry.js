@@ -4,7 +4,7 @@
    Yeni oyun eklemek için:
      1) games/<id>.js dosyasını oluştur (şablon: games/_sablon.js)
      2) Aşağıdaki listeye bir satır ekle.
-   Kategori etiketleri: '2 Kişilik', 'Aksiyon', 'Refleks', 'Spor'
+   Kategori etiketleri: '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Beceri', 'Spor'
    (Yeni kategori gerekirse app.js -> CATEGORIES dizisine ekle.)
    Portal 20 oyuna kadar büyüyecek şekilde tasarlandı.
    ========================================================== */
@@ -48,5 +48,45 @@ Portal.list([
     tags: ['Spor', '2 Kişilik'],
     players: '1P / 2P',
     color: '#ffe94a',
+  },
+  {
+    id: 'zombi-kusatmasi',
+    title: 'Zombi Kuşatması',
+    desc: 'Üstten görünüm hayatta kalma. Sonsuz dalga, 4 bölge, kayıt noktaları, 6 silah, varil tuzakları ve x10 kombo. Tek başına ya da aynı klavyede 2 kişi.',
+    tags: ['Aksiyon', '2 Kişilik'],
+    players: '1P / 2P',
+    color: '#ff3b3b',
+  },
+  {
+    id: 'korsan-topu',
+    title: 'Korsan Topu',
+    desc: 'Sıra tabanlı top atışı. Rüzgarı hesapla, ahşap ve taş kaleleri yık, korsanları suya düşür. 15 bölümlük kampanya veya 2 kişi.',
+    tags: ['Strateji', '2 Kişilik'],
+    players: '1P / 2P',
+    color: '#ff8a1f',
+  },
+  {
+    id: 'kule-savunma',
+    title: 'Kule Savunma',
+    desc: 'Okçu, Topçu ve Büyücü kulelerini kur, yükselt, kaleyi koru. 4 harita x 10 dalga, 7 düşman türü, meteor büyüsü ve Zor mod.',
+    tags: ['Strateji'],
+    players: '1P',
+    color: '#39ff88',
+  },
+  {
+    id: 'balon-avcisi',
+    title: 'Balon Avcısı',
+    desc: 'Zıplayan dev balonları zıpkınla ikiye böl, hepsini patlat. 30 bölüm, 6 dünya, kırılan platformlar ve güçlendirmeler. 1 veya 2 kişi.',
+    tags: ['Refleks', '2 Kişilik'],
+    players: '1P / 2P',
+    color: '#ff5ae0',
+  },
+  {
+    id: 'usta-parkurcu',
+    title: 'Usta Parkurcu',
+    desc: 'Gerçekçi direksiyon ve geri vitesle aracı sarı alana doğru yönde park et. Dar sokaklar, dubalar, paralel ve garaj park. 16 bölüm, 3 çarpma hakkı.',
+    tags: ['Beceri'],
+    players: '1P',
+    color: '#00c8ff',
   },
 ]);
