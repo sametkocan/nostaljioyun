@@ -455,6 +455,10 @@
       if (!on) this.touchRelease();
       this.paintLocks();
       this.fit();
+      // dokunmatik cihazda küçük "bilgisayar önerilir" notu (kapatılınca bir daha çıkmaz)
+      const note = document.getElementById('pc-note');
+      note.hidden = !on || localStorage.getItem('retroarcade.pcnote') === '0';
+      document.getElementById('pc-note-x').onclick = () => { note.hidden = true; localStorage.setItem('retroarcade.pcnote', '0'); };
     },
     bindTouch() {
       const mq = window.matchMedia && window.matchMedia('(pointer: coarse)');
