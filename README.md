@@ -20,6 +20,11 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 | Kule Savunma (4 harita x 10 dalga + Zor mod, 3 kule x 3 seviye, meteor) | 1P | Fare • 1/2/3 kur, U yükselt, S sat, Space dalga, F hız, M meteor |
 | Balon Avcısı (30 bölüm, 6 dünya, güçlendirmeler) | 1P / 2P | P1: A D + W zıpkın • P2: ← → + ↑ zıpkın |
 | Usta Parkurcu (16 park bölümü, 3 çarpma hakkı, yıldızlar) | 1P | ↑ gaz • ↓ fren / geri vites • ← → direksiyon • Space el freni |
+| Neon Yılan (30 bölümlük macera, klasik + duvar geçişli sonsuz mod, düello, 8 desen) | 1P / 2P | Oklar / WASD • Space turbo • 2P: WASD vs Oklar |
+| Blok Düşürme (maraton, 24 görev, 40 satır sprint, 2 dk skor, 6 tema) | 1P | ← → • ↓ yumuşak • Space sert düşüş • ↑/X Z döndür • C sakla • E güç |
+| Tuğla Kırma (30 bölüm, 5 boss, 10 kapsül, Atölye, sonsuz mod) | 1P | Fare veya ← → • Space / tık fırlat, lazer |
+| Uzay İstilacıları (sonsuz dalga, dalışlar, UFO, ana gemi, Hangar) | 1P | ← → • Space ateş • B / X bomba |
+| Astro Kaçış (5 bölge, görevler + rütbe, Dükkan) | 1P | Space / tık basılı tut: yüksel |
 
 ### Telefon / Tablet / PC
 
