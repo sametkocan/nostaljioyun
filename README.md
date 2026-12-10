@@ -1,0 +1,82 @@
+# NostaljiOyun 🎮
+
+Reklamsız, karanlık/retro arcade temalı tarayıcı oyun portalı.
+Saf **HTML5 + CSS3 + Vanilla JavaScript (Canvas API)**. Harici kütüphane, API, sunucu, font veya ses dosyası yok;
+tüm sesler Web Audio API ile anlık sentezlenir.
+
+> Samet Koçan • Reklamsız Retro Oyun Portalı
+
+## Oyunlar (1. paket)
+
+| Oyun | Oyuncu | Kontroller |
+|---|---|---|
+| Ateş ve Su: Element Tapınağı (4 bölüm) | 2P co-op | Ateş: WASD • Su: Ok tuşları |
+| Labirent Tank Savaşı | 1P (bot) / 2P | P1: WASD + Space • P2: Oklar + Enter |
+| Elektrik Adam | 1P | ← → ↑ ↓ • A yumruk • S tekme • D elektrik |
+| Yerçekimi Koşucusu | 1P / 2P / 4P | 1P: Space • 2P: W / ↑ • 4P: Q / P / C / M |
+| Kafa Topu: Arena Futbol | 1P (bot) / 2P | P1: A D W + Space • P2: ← → ↑ + Enter |
+
+Her oyunda: **R** yeniden başlat, **Esc** duraklat. Üst barda Ana Menü / Yeniden Başlat / Mod / Ses düğmeleri var.
+Rekorlar ve açılan bölümler tarayıcının `localStorage`'ında saklanır ve ana ekrandaki kartlarda görünür.
+
+## Klasör yapısı
+
+```
+index.html          Ana sayfa + oyun sahnesi
+style.css           Tema (neon / CRT)
+app.js              Portal motoru: ızgara, filtre, oyun döngüsü, klavye, ses, kayıt
+games/registry.js   Oyun listesi (merkezi kayıt)
+games/<id>.js       Her oyun bağımsız bir dosya
+games/_sablon.js    Yeni oyun için başlangıç şablonu (listede olmadığı için görünmez)
+```
+
+## Yerelde çalıştırma
+
+`index.html` dosyasına çift tıklaman yeterli. ES module kullanılmadığı için `file://` ile de çalışır.
+
+## GitHub Pages'e yükleme
+
+1. GitHub'da yeni bir repo oluştur (ör. `nostaljioyun`).
+2. Bu klasörün **içindekileri** repo köküne yükle (ya da):
+   ```bash
+   cd nostaljioyun
+   git init
+   git add .
+   git commit -m "NostaljiOyun ilk sürüm"
+   git branch -M main
+   git remote add origin https://github.com/sametkocan/nostaljioyun.git
+   git push -u origin main
+   ```
+3. Repo → **Settings → Pages** → Source: *Deploy from a branch*, Branch: `main` / `(root)` → Save.
+4. Birkaç dakika sonra site `https://sametkocan.github.io/nostaljioyun/` adresinde yayında olur.
+
+## Yeni oyun ekleme (2 adım)
+
+1. `games/_sablon.js` dosyasını kopyala → `games/yeni-oyun.js`. İçindeki `Portal.register('sablon', …)` kimliğini `'yeni-oyun'` yap.
+2. `games/registry.js` listesine bir satır ekle:
+   ```js
+   { id: 'yeni-oyun', title: 'Yeni Oyun', desc: 'Kısa açıklama', tags: ['Aksiyon'], players: '1P', color: '#00f0ff' },
+   ```
+
+Bu kadar. Kart, kapak, kategori filtresi, üst bar, ses, rekor kaydı ve duraklatma otomatik gelir.
+
+### Oyun modülü sözleşmesi
+
+```js
+Portal.register('id', {
+  controls: [['WASD', 'Hareket'], ['Space', 'Ateş']],   // üst barda görünür
+  modes: [{ id: '1p', label: '1 Oyuncu', sub: 'Bota karşı' }],  // opsiyonel; fonksiyon da olabilir (kilitli bölümler için)
+  cover(ctx, w, h, t) { /* kart kapağını çiz (t: hover animasyon zamanı) */ },
+  stat(save) { return save.best ? 'Rekor: ' + save.best : ''; },
+  create(host) {
+    // host.W, host.H (960x540) • host.mode
+    // host.down('KeyA') basılı mı • host.hit('Space') bu karede basıldı mı
+    // host.sfx('jump' | 'shoot' | 'explosion' | 'hit' | 'kick' | 'coin' | 'laser' | 'zap' | 'powerup' | 'win' | 'lose' | 'goal' ...)
+    // host.load() / host.save({ best: 10 })  • host.setMode(id) oyunu o modla yeniden kurar
+    return { update(dt) {}, draw(ctx) {}, destroy() {} };
+  },
+});
+```
+
+Ortak yardımcılar `RG` nesnesinde: `RG.text`, `RG.Particles`, `RG.clamp`, `RG.rand`, `RG.dist`, `RG.angleDiff`, `RG.rectsOverlap`.
+Yeni kategori gerekirse `app.js` içindeki `CATEGORIES` dizisine ekle.

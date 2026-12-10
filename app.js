@@ -1,0 +1,491 @@
+/* ==========================================================
+   NOSTALJİOYUN • Portal motoru
+   ----------------------------------------------------------
+   - Oyun listesi: games/registry.js  (Portal.list(...))
+   - Her oyun: games/<id>.js  ->  Portal.register('<id>', { ... })
+   - Klasik <script> yükleme kullanılır (ES module değil), böylece
+     site hem GitHub Pages'te hem de dosyaya çift tıklayınca (file://) çalışır.
+
+   OYUN MODÜLÜ SÖZLEŞMESİ (games/<id>.js):
+     Portal.register('id', {
+       controls: [['WASD', 'Hareket'], ...],     // üst barda gösterilir
+       modes: [{id, label, sub}] | function(save) => [...],   // opsiyonel
+       cover(ctx, w, h, t) { ... },               // kart kapağını çizer
+       stat(save) { return 'Rekor: 120'; },        // kartta gösterilen bilgi
+       create(host) { return { update(dt), draw(ctx), destroy() } }
+     });
+
+   host nesnesi:
+     host.W, host.H (960x540), host.ctx, host.mode
+     host.down('KeyA')   -> tuş basılı mı
+     host.hit('Space')   -> bu karede yeni mi basıldı
+     host.sfx('jump')    -> sentezlenmiş efekt sesi
+     host.load() / host.save(obj) -> localStorage kayıt
+     host.setMode(id)    -> başka moda/bölüme geç (oyunu yeniden kurar)
+   ========================================================== */
+(function () {
+  'use strict';
+
+  /* ---------------- Yardımcılar ---------------- */
+  const RG = (window.RG = {});
+  RG.clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+  RG.lerp = (a, b, t) => a + (b - a) * t;
+  RG.rand = (a, b) => a + Math.random() * (b - a);
+  RG.randInt = (a, b) => Math.floor(a + Math.random() * (b - a + 1));
+  RG.pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+  RG.dist = (x1, y1, x2, y2) => Math.hypot(x2 - x1, y2 - y1);
+  RG.angleDiff = (a, b) => {
+    let d = (b - a) % (Math.PI * 2);
+    if (d > Math.PI) d -= Math.PI * 2;
+    if (d < -Math.PI) d += Math.PI * 2;
+    return d;
+  };
+  RG.rectsOverlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  RG.FONT = '"Lucida Console", "Courier New", Consolas, monospace';
+
+  /** Neon yazı */
+  RG.text = function (ctx, str, x, y, o) {
+    o = o || {};
+    ctx.save();
+    ctx.font = (o.bold === false ? '' : 'bold ') + (o.size || 20) + 'px ' + RG.FONT;
+    ctx.textAlign = o.align || 'center';
+    ctx.textBaseline = o.baseline || 'middle';
+    if (o.shadow !== false) {
+      ctx.fillStyle = 'rgba(0,0,0,.85)';
+      ctx.fillText(str, x + 3, y + 3);
+    }
+    if (o.glow) { ctx.shadowColor = o.glow; ctx.shadowBlur = 14; }
+    ctx.fillStyle = o.color || '#fff';
+    ctx.fillText(str, x, y);
+    ctx.restore();
+  };
+
+  /** Basit parçacık sistemi */
+  RG.Particles = class {
+    constructor() { this.list = []; }
+    burst(x, y, o) {
+      o = o || {};
+      const n = o.n || 12;
+      for (let i = 0; i < n; i++) {
+        const a = o.angle != null ? o.angle + RG.rand(-(o.spread || Math.PI), o.spread || Math.PI) : RG.rand(0, Math.PI * 2);
+        const s = RG.rand(o.speedMin || 40, o.speed || 220);
+        this.list.push({
+          x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s,
+          life: RG.rand((o.life || 0.6) * 0.5, o.life || 0.6), max: o.life || 0.6,
+          size: RG.rand((o.size || 4) * 0.5, o.size || 4),
+          color: Array.isArray(o.color) ? RG.pick(o.color) : o.color || '#fff',
+          g: o.gravity || 0, drag: o.drag || 0, square: o.square !== false,
+        });
+      }
+    }
+    update(dt) {
+      const L = this.list;
+      for (let i = L.length - 1; i >= 0; i--) {
+        const p = L[i];
+        p.life -= dt;
+        if (p.life <= 0) { L.splice(i, 1); continue; }
+        p.vy += p.g * dt;
+        if (p.drag) { p.vx *= 1 - p.drag * dt; p.vy *= 1 - p.drag * dt; }
+        p.x += p.vx * dt; p.y += p.vy * dt;
+      }
+    }
+    draw(ctx) {
+      for (const p of this.list) {
+        ctx.globalAlpha = RG.clamp(p.life / p.max, 0, 1);
+        ctx.fillStyle = p.color;
+        const s = p.size;
+        if (p.square) ctx.fillRect(p.x - s / 2, p.y - s / 2, s, s);
+        else { ctx.beginPath(); ctx.arc(p.x, p.y, s / 2, 0, 7); ctx.fill(); }
+      }
+      ctx.globalAlpha = 1;
+    }
+  };
+
+  /* ---------------- Kayıt (localStorage) ---------------- */
+  const store = {
+    get(id) { try { return JSON.parse(localStorage.getItem('retroarcade.' + id)) || {}; } catch (e) { return {}; } },
+    set(id, obj) { try { localStorage.setItem('retroarcade.' + id, JSON.stringify(obj)); } catch (e) { /* gizli mod */ } },
+  };
+  RG.store = store;
+
+  /* ---------------- Ses: Web Audio ile sentez ---------------- */
+  const Sound = {
+    ac: null, master: null, noiseBuf: null, last: {},
+    muted: localStorage.getItem('retroarcade.muted') === '1',
+    init() {
+      if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      this.ac = new AC();
+      this.master = this.ac.createGain();
+      this.master.gain.value = this.muted ? 0 : 0.5;
+      this.master.connect(this.ac.destination);
+      const len = this.ac.sampleRate;
+      this.noiseBuf = this.ac.createBuffer(1, len, this.ac.sampleRate);
+      const d = this.noiseBuf.getChannelData(0);
+      for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    },
+    setMuted(m) {
+      this.muted = m;
+      localStorage.setItem('retroarcade.muted', m ? '1' : '0');
+      if (this.master) this.master.gain.value = m ? 0 : 0.5;
+    },
+    tone(o) {
+      const ac = this.ac, t = ac.currentTime + (o.delay || 0);
+      const osc = ac.createOscillator(), g = ac.createGain();
+      osc.type = o.type || 'square';
+      osc.frequency.setValueAtTime(o.f0, t);
+      if (o.f1) osc.frequency.exponentialRampToValueAtTime(Math.max(1, o.f1), t + o.dur);
+      const v = o.vol == null ? 0.2 : o.vol;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + (o.attack || 0.005));
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+      osc.connect(g); g.connect(this.master);
+      osc.start(t); osc.stop(t + o.dur + 0.02);
+    },
+    noise(o) {
+      const ac = this.ac, t = ac.currentTime + (o.delay || 0);
+      const src = ac.createBufferSource(); src.buffer = this.noiseBuf;
+      const f = ac.createBiquadFilter(); f.type = o.filter || 'lowpass';
+      f.frequency.setValueAtTime(o.f0 || 2000, t);
+      if (o.f1) f.frequency.exponentialRampToValueAtTime(o.f1, t + o.dur);
+      const g = ac.createGain();
+      g.gain.setValueAtTime(o.vol == null ? 0.3 : o.vol, t);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + o.dur);
+      src.connect(f); f.connect(g); g.connect(this.master);
+      src.start(t, Math.random() * 0.5); src.stop(t + o.dur + 0.02);
+    },
+    play(name) {
+      if (!this.ac || this.muted) return;
+      const now = performance.now();
+      if (this.last[name] && now - this.last[name] < 35) return; // aynı sesi üst üste yığma
+      this.last[name] = now;
+      const fx = SFX[name];
+      if (fx) fx(this);
+    },
+  };
+  const SFX = {
+    jump: (s) => s.tone({ type: 'square', f0: 260, f1: 720, dur: 0.13, vol: 0.12 }),
+    flip: (s) => s.tone({ type: 'triangle', f0: 520, f1: 180, dur: 0.12, vol: 0.2 }),
+    shoot: (s) => { s.tone({ type: 'square', f0: 880, f1: 160, dur: 0.09, vol: 0.1 }); s.noise({ dur: 0.05, f0: 4000, vol: 0.1 }); },
+    explosion: (s) => { s.noise({ dur: 0.7, f0: 1400, f1: 60, vol: 0.55 }); s.tone({ type: 'sine', f0: 140, f1: 35, dur: 0.5, vol: 0.4 }); },
+    hit: (s) => { s.noise({ dur: 0.09, f0: 1600, f1: 300, vol: 0.35 }); s.tone({ type: 'square', f0: 180, f1: 60, dur: 0.09, vol: 0.15 }); },
+    heavy: (s) => { s.noise({ dur: 0.35, f0: 900, f1: 50, vol: 0.6 }); s.tone({ type: 'sine', f0: 110, f1: 30, dur: 0.35, vol: 0.5 }); },
+    kick: (s) => { s.tone({ type: 'sine', f0: 200, f1: 50, dur: 0.14, vol: 0.45 }); s.noise({ dur: 0.05, f0: 2500, vol: 0.15 }); },
+    whoosh: (s) => s.noise({ dur: 0.15, f0: 600, f1: 3000, vol: 0.12, filter: 'bandpass' }),
+    bounce: (s) => s.tone({ type: 'sine', f0: 420, f1: 180, dur: 0.07, vol: 0.18 }),
+    tick: (s) => s.tone({ type: 'square', f0: 1200, dur: 0.03, vol: 0.06 }),
+    coin: (s) => { s.tone({ type: 'square', f0: 988, dur: 0.07, vol: 0.12 }); s.tone({ type: 'square', f0: 1319, dur: 0.18, vol: 0.12, delay: 0.07 }); },
+    laser: (s) => s.tone({ type: 'sawtooth', f0: 1800, f1: 90, dur: 0.4, vol: 0.18 }),
+    zap: (s) => { s.tone({ type: 'sawtooth', f0: 90, f1: 600, dur: 0.25, vol: 0.2 }); s.noise({ dur: 0.3, f0: 5000, f1: 1500, vol: 0.25, filter: 'highpass' }); },
+    powerup: (s) => [440, 554, 659, 880].forEach((f, i) => s.tone({ type: 'triangle', f0: f, dur: 0.1, vol: 0.18, delay: i * 0.06 })),
+    die: (s) => { s.tone({ type: 'square', f0: 440, f1: 50, dur: 0.6, vol: 0.18 }); s.noise({ dur: 0.4, f0: 1200, f1: 100, vol: 0.25 }); },
+    win: (s) => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => s.tone({ type: 'square', f0: f, dur: 0.14, vol: 0.12, delay: i * 0.1 })),
+    lose: (s) => [392, 330, 262, 196].forEach((f, i) => s.tone({ type: 'triangle', f0: f, dur: 0.2, vol: 0.2, delay: i * 0.16 })),
+    goal: (s) => { [523, 659, 784, 1047].forEach((f, i) => s.tone({ type: 'square', f0: f, dur: 0.12, vol: 0.12, delay: i * 0.08 })); s.noise({ dur: 1.4, f0: 1200, vol: 0.18, filter: 'bandpass' }); },
+    whistle: (s) => { s.tone({ type: 'sine', f0: 2300, dur: 0.25, vol: 0.18 }); s.tone({ type: 'sine', f0: 2500, dur: 0.45, vol: 0.18, delay: 0.28 }); },
+    door: (s) => s.tone({ type: 'triangle', f0: 200, f1: 500, dur: 0.3, vol: 0.15 }),
+    click: (s) => s.tone({ type: 'square', f0: 660, dur: 0.04, vol: 0.08 }),
+  };
+  RG.sound = Sound;
+
+  /* ---------------- Klavye ---------------- */
+  const keys = { down: new Set(), hit: new Set() };
+  const BLOCK = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'Tab']);
+
+  /* ---------------- Portal ---------------- */
+  const Portal = (window.Portal = {
+    entries: [], impls: {}, current: null,
+    CATEGORIES: ['Tümü', '2 Kişilik', 'Aksiyon', 'Refleks', 'Spor'],
+
+    /** registry.js bu fonksiyonla oyun listesini verir */
+    list(entries) { this.entries = entries; },
+
+    /** her oyun dosyası kendini buraya kaydeder */
+    register(id, impl) {
+      this.impls[id] = impl;
+      const card = document.querySelector('.card[data-id="' + id + '"]');
+      if (card) this.paintCard(card, id);
+    },
+
+    boot() {
+      this.buildFilters();
+      this.buildGrid();
+      // Oyun dosyalarını sırayla yükle (klasik script, file:// uyumlu)
+      for (const e of this.entries) {
+        const s = document.createElement('script');
+        s.src = 'games/' + e.id + '.js';
+        s.onerror = () => console.warn('Oyun yüklenemedi:', e.id);
+        document.body.appendChild(s);
+      }
+      this.bindStage();
+      window.addEventListener('pointerdown', () => Sound.init(), { once: false });
+      window.addEventListener('keydown', (ev) => this.onKey(ev, true));
+      window.addEventListener('keyup', (ev) => this.onKey(ev, false));
+      window.addEventListener('blur', () => { keys.down.clear(); if (this.current) this.setPaused(true); });
+      window.addEventListener('resize', () => this.fit());
+      window.addEventListener('popstate', () => { if (this.current && location.hash.indexOf('#oyun=') !== 0) this.close(true); });
+      // URL'de #oyun=id varsa doğrudan aç (paylaşılabilir link)
+      const m = location.hash.match(/^#oyun=([\w-]+)/);
+      if (m) this.waitAndOpen(m[1]);
+    },
+
+    waitAndOpen(id, tries) {
+      tries = tries || 0;
+      if (this.impls[id]) this.open(id);
+      else if (tries < 50) setTimeout(() => this.waitAndOpen(id, tries + 1), 60);
+    },
+
+    /* ---------- Ana ekran ---------- */
+    filter: 'Tümü', query: '',
+    buildFilters() {
+      const nav = document.getElementById('filters');
+      nav.innerHTML = '';
+      for (const c of this.CATEGORIES) {
+        const b = document.createElement('button');
+        b.className = 'chip' + (c === this.filter ? ' active' : '');
+        b.textContent = c;
+        b.onclick = () => { this.filter = c; this.buildFilters(); this.applyFilter(); };
+        nav.appendChild(b);
+      }
+      const search = document.getElementById('search');
+      search.oninput = () => { this.query = search.value.toLocaleLowerCase('tr'); this.applyFilter(); };
+    },
+    applyFilter() {
+      let shown = 0;
+      document.querySelectorAll('.card[data-id]').forEach((card) => {
+        const e = this.entries.find((x) => x.id === card.dataset.id);
+        const okCat = this.filter === 'Tümü' || e.tags.indexOf(this.filter) >= 0;
+        const okQ = !this.query || (e.title + ' ' + e.desc).toLocaleLowerCase('tr').indexOf(this.query) >= 0;
+        card.hidden = !(okCat && okQ);
+        if (!card.hidden) shown++;
+      });
+      document.getElementById('empty').hidden = shown > 0;
+    },
+    buildGrid() {
+      const grid = document.getElementById('grid');
+      grid.innerHTML = '';
+      for (const e of this.entries) {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.id = e.id;
+        card.tabIndex = 0;
+        card.style.setProperty('--accent', e.color || '#00f0ff');
+        const two = /2P|4P/.test(e.players);
+        card.innerHTML =
+          '<canvas width="320" height="200"></canvas>' +
+          '<span class="badge' + (two ? ' two' : '') + '">' + e.players + '</span>' +
+          '<span class="play">OYNA ▶</span>' +
+          '<div class="info"><h3></h3><div class="tags"></div><div class="stat none">Yükleniyor...</div></div>';
+        card.querySelector('h3').textContent = e.title;
+        card.title = e.desc;
+        const tags = card.querySelector('.tags');
+        for (const t of e.tags) { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tags.appendChild(s); }
+        card.onclick = () => this.open(e.id);
+        card.onkeydown = (ev) => { if (ev.key === 'Enter') this.open(e.id); };
+        // hover'da kapak animasyonu
+        let raf = 0;
+        card.onmouseenter = () => {
+          const t0 = performance.now();
+          const loop = (now) => { this.drawCover(card, e.id, (now - t0) / 1000); raf = requestAnimationFrame(loop); };
+          raf = requestAnimationFrame(loop);
+        };
+        card.onmouseleave = () => { cancelAnimationFrame(raf); this.drawCover(card, e.id, 0); };
+        grid.appendChild(card);
+        this.drawCover(card, e.id, 0);
+      }
+      // Yer tutucu "yakında" kartları (portal 20 oyuna kadar büyüyecek)
+      const soon = Math.max(0, Math.min(3, 20 - this.entries.length));
+      for (let i = 0; i < soon; i++) {
+        const c = document.createElement('div');
+        c.className = 'card soon';
+        c.innerHTML = '<canvas width="320" height="200"></canvas><div class="info"><h3>Yakında...</h3><div class="tags"><span class="tag">Yeni oyun</span></div><div class="stat none">&nbsp;</div></div>';
+        const cx = c.querySelector('canvas').getContext('2d');
+        cx.fillStyle = '#0b0918'; cx.fillRect(0, 0, 320, 200);
+        RG.text(cx, '?', 160, 100, { size: 80, color: '#3a2c74' });
+        grid.appendChild(c);
+      }
+      this.applyFilter();
+    },
+    drawCover(card, id, t) {
+      const cv = card.querySelector('canvas'), ctx = cv.getContext('2d');
+      const impl = this.impls[id];
+      ctx.save();
+      if (impl && impl.cover) impl.cover(ctx, cv.width, cv.height, t);
+      else { ctx.fillStyle = '#0b0918'; ctx.fillRect(0, 0, cv.width, cv.height); RG.text(ctx, '...', 160, 100, { size: 40, color: '#3a2c74' }); }
+      ctx.restore();
+    },
+    paintCard(card, id) {
+      this.drawCover(card, id, 0);
+      const impl = this.impls[id], st = card.querySelector('.stat');
+      const txt = impl.stat ? impl.stat(store.get(id)) : '';
+      st.textContent = txt || 'Henüz oynanmadı';
+      st.classList.toggle('none', !txt);
+    },
+    refreshCards() {
+      document.querySelectorAll('.card[data-id]').forEach((c) => { if (this.impls[c.dataset.id]) this.paintCard(c, c.dataset.id); });
+    },
+
+    /* ---------- Oyun sahnesi ---------- */
+    bindStage() {
+      this.canvas = document.getElementById('game-canvas');
+      this.ctx = this.canvas.getContext('2d');
+      document.getElementById('btn-home').onclick = () => this.close();
+      document.getElementById('btn-restart').onclick = (ev) => { ev.currentTarget.blur(); this.restart(); };
+      document.getElementById('btn-mode').onclick = (ev) => { ev.currentTarget.blur(); this.showModes(); };
+      const snd = document.getElementById('btn-sound');
+      const paint = () => { snd.textContent = Sound.muted ? '🔇 Ses Kapalı' : '🔊 Ses Açık'; snd.classList.toggle('off', Sound.muted); };
+      snd.onclick = (ev) => { ev.currentTarget.blur(); Sound.init(); Sound.setMuted(!Sound.muted); paint(); };
+      paint();
+    },
+    fit() {
+      if (!this.current) return;
+      const wrap = document.getElementById('stage-wrap');
+      const s = Math.min((wrap.clientWidth - 16) / 960, (wrap.clientHeight - 16) / 540);
+      this.canvas.style.width = Math.floor(960 * s) + 'px';
+      this.canvas.style.height = Math.floor(540 * s) + 'px';
+    },
+    open(id) {
+      const impl = this.impls[id];
+      const entry = this.entries.find((e) => e.id === id);
+      if (!impl || !entry) return;
+      Sound.init();
+      if (location.hash !== '#oyun=' + id) history.pushState(null, '', '#oyun=' + id);
+      this.current = { id, impl, entry, inst: null, mode: null, paused: false };
+      document.getElementById('home').hidden = true;
+      document.getElementById('stage').hidden = false;
+      document.getElementById('game-title').textContent = entry.title;
+      const ctr = document.getElementById('game-controls');
+      ctr.innerHTML = '';
+      for (const [k, label] of impl.controls || []) {
+        const span = document.createElement('span');
+        span.className = 'ctrl';
+        span.innerHTML = '<kbd></kbd>';
+        span.firstChild.textContent = k;
+        span.appendChild(document.createTextNode(label));
+        ctr.appendChild(span);
+      }
+      document.getElementById('btn-mode').hidden = !impl.modes;
+      this.fit();
+      if (impl.modes) this.showModes(); else this.start(null);
+      this.loop();
+    },
+    getModes() {
+      const m = this.current.impl.modes;
+      return typeof m === 'function' ? m(store.get(this.current.id)) : m;
+    },
+    showModes() {
+      const cur = this.current;
+      if (!cur || !cur.impl.modes) return;
+      if (cur.inst && cur.inst.destroy) cur.inst.destroy();
+      cur.inst = null;
+      const ov = document.getElementById('overlay');
+      ov.hidden = false;
+      ov.innerHTML = '<h2></h2><p>Bir mod seç</p><div class="mode-list"></div>';
+      ov.querySelector('h2').textContent = cur.entry.title;
+      const list = ov.querySelector('.mode-list');
+      this.getModes().forEach((m, i) => {
+        const b = document.createElement('button');
+        b.className = 'mode-btn';
+        b.disabled = !!m.locked;
+        b.innerHTML = '<span></span><small></small>';
+        b.firstChild.textContent = (m.locked ? '🔒 ' : '') + m.label;
+        b.lastChild.textContent = m.sub || '';
+        b.onclick = () => { Sound.play('click'); this.start(m.id); };
+        list.appendChild(b);
+        if (i === 0) setTimeout(() => b.focus(), 0);
+      });
+    },
+    start(mode) {
+      const cur = this.current;
+      if (!cur) return;
+      if (cur.inst && cur.inst.destroy) cur.inst.destroy();
+      document.getElementById('overlay').hidden = true;
+      cur.mode = mode;
+      cur.paused = false;
+      keys.down.clear(); keys.hit.clear();
+      const id = cur.id, self = this;
+      const host = {
+        W: 960, H: 540, ctx: this.ctx, canvas: this.canvas, mode,
+        down: (code) => keys.down.has(code),
+        hit: (code) => keys.hit.has(code),
+        sfx: (name) => Sound.play(name),
+        load: () => store.get(id),
+        save: (obj) => { store.set(id, Object.assign(store.get(id), obj)); },
+        setMode: (m) => setTimeout(() => self.start(m), 0),
+        modes: () => self.getModes(),
+      };
+      cur.inst = cur.impl.create(host);
+    },
+    restart() {
+      const cur = this.current;
+      if (!cur) return;
+      if (cur.impl.modes && cur.mode == null) return this.showModes();
+      this.start(cur.mode);
+    },
+    setPaused(p) {
+      const cur = this.current;
+      if (!cur || !cur.inst) return;
+      cur.paused = p;
+      const ov = document.getElementById('overlay');
+      if (p) {
+        ov.hidden = false;
+        ov.innerHTML = '<h2>DURAKLATILDI</h2><p>Devam etmek için Esc veya tıkla</p>';
+        ov.onclick = () => this.setPaused(false);
+      } else { ov.hidden = true; ov.onclick = null; }
+    },
+    close(fromPop) {
+      const cur = this.current;
+      if (!cur) return;
+      if (cur.inst && cur.inst.destroy) cur.inst.destroy();
+      cancelAnimationFrame(this.raf);
+      this.current = null;
+      document.getElementById('overlay').hidden = true;
+      document.getElementById('overlay').onclick = null;
+      document.getElementById('stage').hidden = true;
+      document.getElementById('home').hidden = false;
+      if (!fromPop) history.pushState(null, '', location.pathname + location.search);
+      this.refreshCards();
+    },
+    onKey(ev, isDown) {
+      if (!this.current) return;
+      const code = ev.code;
+      if (BLOCK.has(code)) ev.preventDefault();
+      if (isDown) {
+        Sound.init();
+        if (code === 'Escape') { if (this.current.inst) this.setPaused(!this.current.paused); return; }
+        if (code === 'KeyR' && !ev.repeat && this.current.inst) { this.restart(); return; }
+        if (!keys.down.has(code)) keys.hit.add(code);
+        keys.down.add(code);
+      } else keys.down.delete(code);
+    },
+    loop() {
+      cancelAnimationFrame(this.raf);
+      const STEP = 1 / 60;
+      let last = performance.now(), acc = 0;
+      const frame = (now) => {
+        const cur = this.current;
+        if (!cur) return;
+        acc += Math.min(0.1, (now - last) / 1000);
+        last = now;
+        if (cur.inst && !cur.paused) {
+          while (acc >= STEP) {
+            cur.inst.update(STEP);
+            keys.hit.clear();
+            acc -= STEP;
+          }
+          cur.inst.draw(this.ctx);
+        } else {
+          acc = 0;
+          if (!cur.inst) { // mod seçim ekranının arkası
+            const c = this.ctx;
+            c.fillStyle = '#05030f'; c.fillRect(0, 0, 960, 540);
+            if (cur.impl.cover) { c.save(); c.globalAlpha = 0.35; c.scale(3, 2.7); cur.impl.cover(c, 320, 200, now / 1000); c.restore(); }
+          }
+        }
+        this.raf = requestAnimationFrame(frame);
+      };
+      this.raf = requestAnimationFrame(frame);
+    },
+  });
+})();

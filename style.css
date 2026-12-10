@@ -1,0 +1,178 @@
+/* ==========================================================
+   NOSTALJİOYUN • Reklamsız Retro Oyun Portalı
+   Karanlık / neon / CRT tema
+   ========================================================== */
+:root {
+  --bg: #07060f;
+  --bg2: #110d22;
+  --panel: #171230;
+  --panel2: #221a45;
+  --line: #3a2c74;
+  --text: #e9e6ff;
+  --muted: #8f87bd;
+  --cyan: #00f0ff;
+  --pink: #ff2bd6;
+  --yellow: #ffe94a;
+  --green: #39ff88;
+  --orange: #ff8a1f;
+  --font: "Lucida Console", "Courier New", Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; }
+body {
+  background:
+    radial-gradient(ellipse at 50% -10%, #2a1460 0%, transparent 55%),
+    linear-gradient(180deg, var(--bg2) 0%, var(--bg) 60%);
+  background-attachment: fixed;
+  color: var(--text);
+  font-family: var(--font);
+  min-height: 100vh;
+}
+button, input { font-family: inherit; }
+
+/* CRT tarama çizgileri */
+.crt {
+  pointer-events: none;
+  position: fixed; inset: 0; z-index: 100;
+  background: repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+
+/* ---------------- HEADER ---------------- */
+.site-header { text-align: center; padding: 28px 16px 10px; }
+.logo { display: inline-flex; gap: 14px; align-items: baseline; user-select: none; }
+.logo-main, .logo-sub {
+  font-size: clamp(34px, 7vw, 64px); font-weight: 900; letter-spacing: 6px;
+}
+.logo-main {
+  color: var(--cyan);
+  text-shadow: 0 0 6px var(--cyan), 0 0 22px var(--cyan), 4px 4px 0 #003a40;
+}
+.logo-sub {
+  color: var(--pink);
+  text-shadow: 0 0 6px var(--pink), 0 0 22px var(--pink), 4px 4px 0 #4a0040;
+  animation: flicker 4s infinite;
+}
+@keyframes flicker {
+  0%, 92%, 100% { opacity: 1; } 93% { opacity: .4; } 94% { opacity: 1; } 96% { opacity: .6; }
+}
+.tagline { color: var(--muted); margin: 6px 0 18px; letter-spacing: 2px; font-size: 13px; }
+
+.toolbar {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; align-items: center;
+  max-width: 1200px; margin: 0 auto;
+}
+.filters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.chip {
+  background: var(--panel); color: var(--text); border: 2px solid var(--line);
+  padding: 7px 14px; cursor: pointer; font-size: 13px; letter-spacing: 1px;
+  box-shadow: 3px 3px 0 #000; transition: transform .08s, border-color .15s;
+}
+.chip:hover { border-color: var(--cyan); transform: translate(-1px,-1px); }
+.chip.active { background: var(--cyan); color: #001014; border-color: var(--cyan); font-weight: bold; }
+#search {
+  background: #0c0a1a; color: var(--text); border: 2px solid var(--line);
+  padding: 8px 12px; font-size: 13px; width: 200px; outline: none; box-shadow: 3px 3px 0 #000;
+}
+#search:focus { border-color: var(--pink); }
+
+/* ---------------- GRID ---------------- */
+main { max-width: 1240px; margin: 0 auto; padding: 18px 16px 40px; }
+.grid {
+  display: grid; gap: 18px;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+}
+.card {
+  position: relative; background: var(--panel); border: 3px solid var(--line);
+  cursor: pointer; box-shadow: 5px 5px 0 #000; overflow: hidden;
+  transition: transform .12s, border-color .15s, box-shadow .15s;
+  outline: none;
+}
+.card:hover, .card:focus-visible {
+  transform: translate(-3px,-3px) scale(1.02);
+  border-color: var(--accent, var(--cyan));
+  box-shadow: 8px 8px 0 #000, 0 0 24px var(--accent, var(--cyan));
+}
+.card canvas { display: block; width: 100%; aspect-ratio: 16 / 10; background: #000; image-rendering: pixelated; }
+.card .badge {
+  position: absolute; top: 8px; right: 8px; padding: 3px 7px; font-size: 11px; font-weight: bold;
+  background: var(--yellow); color: #201400; box-shadow: 2px 2px 0 #000;
+}
+.card .badge.two { background: var(--pink); color: #fff; }
+.card .info { padding: 10px 12px 12px; }
+.card h3 {
+  margin: 0 0 6px; font-size: 16px; letter-spacing: 1px; color: #fff;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.card .tags { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }
+.card .tag {
+  font-size: 10px; padding: 2px 6px; border: 1px solid var(--line); color: var(--muted);
+  letter-spacing: 1px; text-transform: uppercase;
+}
+.card .stat { font-size: 12px; color: var(--green); min-height: 15px; }
+.card .stat.none { color: var(--muted); }
+.card .play {
+  position: absolute; left: 50%; top: 31%; transform: translate(-50%,-50%) scale(.6);
+  background: var(--pink); color: #fff; font-weight: bold; padding: 8px 18px; letter-spacing: 2px;
+  box-shadow: 3px 3px 0 #000; opacity: 0; transition: .15s;
+}
+.card:hover .play { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+.card.soon { cursor: default; opacity: .45; }
+.card.soon:hover { transform: none; border-color: var(--line); box-shadow: 5px 5px 0 #000; }
+.empty { text-align: center; color: var(--muted); }
+
+.site-footer {
+  text-align: center; color: var(--muted); padding: 22px 10px 30px;
+  border-top: 2px dashed var(--line); letter-spacing: 2px; font-size: 13px;
+}
+
+/* ---------------- OYUN SAHNESİ ---------------- */
+#stage { position: fixed; inset: 0; display: flex; flex-direction: column; background: #000; z-index: 10; }
+#stage[hidden], #home[hidden] { display: none; }
+.topbar {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  padding: 8px 12px; background: var(--panel); border-bottom: 3px solid var(--line);
+}
+.tb-left { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn {
+  background: var(--panel2); color: var(--text); border: 2px solid var(--line);
+  padding: 6px 12px; cursor: pointer; font-size: 13px; box-shadow: 3px 3px 0 #000;
+}
+.btn:hover { border-color: var(--cyan); color: var(--cyan); }
+.btn.off { color: var(--muted); text-decoration: line-through; }
+.tb-title { font-weight: bold; color: var(--yellow); letter-spacing: 2px; text-shadow: 0 0 8px rgba(255,233,74,.5); }
+.tb-controls { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+.ctrl { font-size: 11px; color: var(--muted); white-space: nowrap; }
+.ctrl kbd {
+  display: inline-block; background: #0b0918; border: 1px solid var(--line); border-bottom-width: 3px;
+  color: var(--cyan); padding: 1px 5px; margin-right: 3px; font-family: inherit; font-size: 11px;
+}
+.stage-wrap { flex: 1; position: relative; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+#game-canvas {
+  background: #000; image-rendering: pixelated;
+  box-shadow: 0 0 0 3px var(--line), 0 0 40px rgba(0,240,255,.15);
+}
+.stage-hint { text-align: center; color: #4d4675; font-size: 11px; padding: 4px; }
+
+/* Mod seçimi / duraklatma katmanı */
+.overlay {
+  position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: rgba(5,3,15,.82); gap: 14px; text-align: center; padding: 20px;
+}
+.overlay[hidden] { display: none; }
+.overlay h2 { margin: 0 0 6px; color: var(--cyan); letter-spacing: 3px; text-shadow: 0 0 12px var(--cyan); }
+.overlay p { margin: 0; color: var(--muted); }
+.mode-list { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; max-width: 760px; }
+.mode-btn {
+  min-width: 170px; padding: 14px 18px; background: var(--panel2); color: #fff; border: 3px solid var(--line);
+  cursor: pointer; font-size: 15px; letter-spacing: 1px; box-shadow: 4px 4px 0 #000;
+}
+.mode-btn small { display: block; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.mode-btn:hover, .mode-btn:focus-visible { border-color: var(--pink); color: var(--pink); outline: none; }
+.mode-btn:disabled { opacity: .35; cursor: not-allowed; }
+.mode-btn:disabled:hover { border-color: var(--line); color: #fff; }
+
+@media (max-width: 700px) {
+  .tb-controls { display: none; }
+}

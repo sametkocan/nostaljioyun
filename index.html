@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>NostaljiOyun • Reklamsız Retro Oyun Portalı</title>
+  <meta name="description" content="Reklamsız, karanlık retro arcade temalı tarayıcı oyun portalı. Saf HTML5 + Canvas.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23110022'/%3E%3Crect x='3' y='5' width='10' height='6' fill='%2300f0ff'/%3E%3Crect x='5' y='3' width='2' height='2' fill='%23ff2bd6'/%3E%3Crect x='9' y='3' width='2' height='2' fill='%23ff2bd6'/%3E%3Crect x='5' y='7' width='2' height='2' fill='%23110022'/%3E%3Crect x='9' y='7' width='2' height='2' fill='%23110022'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="crt"></div>
+
+  <!-- ANA EKRAN -->
+  <div id="home">
+    <header class="site-header">
+      <div class="logo" aria-label="NostaljiOyun">
+        <span class="logo-main">NOSTALJİ</span><span class="logo-sub">OYUN</span>
+      </div>
+      <p class="tagline">Reklam yok • Üyelik yok • Sadece oyun</p>
+      <div class="toolbar">
+        <nav class="filters" id="filters" aria-label="Kategoriler"></nav>
+        <input id="search" type="search" placeholder="Oyun ara..." autocomplete="off">
+      </div>
+    </header>
+
+    <main>
+      <div class="grid" id="grid"></div>
+      <p class="empty" id="empty" hidden>Bu filtrede oyun yok.</p>
+    </main>
+
+    <footer class="site-footer">Samet Koçan • Reklamsız Retro Oyun Portalı</footer>
+  </div>
+
+  <!-- OYUN SAHNESİ -->
+  <div id="stage" hidden>
+    <div class="topbar">
+      <div class="tb-left">
+        <button class="btn" id="btn-home" title="Ana Menü">◀ Ana Menü</button>
+        <button class="btn" id="btn-restart" title="Yeniden Başlat (R)">↻ Yeniden Başlat</button>
+        <button class="btn" id="btn-mode" title="Mod / Bölüm seç">☰ Mod</button>
+        <button class="btn" id="btn-sound" title="Ses Aç/Kapat">🔊 Ses</button>
+      </div>
+      <div class="tb-title" id="game-title"></div>
+      <div class="tb-controls" id="game-controls"></div>
+    </div>
+    <div class="stage-wrap" id="stage-wrap">
+      <canvas id="game-canvas" width="960" height="540"></canvas>
+      <div class="overlay" id="overlay" hidden></div>
+    </div>
+    <div class="stage-hint">R: Yeniden başlat • Esc: Duraklat</div>
+  </div>
+
+  <!-- Sıra önemli: önce motor (app.js), sonra oyun listesi (registry.js).
+       Oyun dosyaları registry.js'teki listeye göre app.js tarafından otomatik yüklenir. -->
+  <script src="app.js"></script>
+  <script src="games/registry.js"></script>
+  <script>Portal.boot();</script>
+</body>
+</html>
