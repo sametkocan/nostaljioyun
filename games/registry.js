@@ -12,7 +12,7 @@ Portal.list([
   {
     id: 'ates-ve-su',
     title: 'Ateş ve Su: Element Tapınağı',
-    desc: 'İki kişilik co-op bulmaca platform, 8 bölüm. Ateş lavdan, Su sudan geçer; yeşil zehirden ikisi de kaçar.',
+    desc: 'İki kişilik co-op bulmaca platform, 10 bölüm. Ateş lavdan, Su sudan geçer; yeşil zehirden ikisi de kaçar.',
     tags: ['2 Kişilik', 'Aksiyon'],
     players: '2P',
     color: '#ff6a1f',

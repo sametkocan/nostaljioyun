@@ -8,6 +8,8 @@
   const TH = 6;            // duvar kalınlığı
   const TR = 13;           // tank yarıçapı
   const MAX_BULLETS = 5;
+  // mermi ömrü: hangisi önce dolarsa — 6 saniye veya 5 sekme
+  const BULLET_LIFE = 6, BULLET_BOUNCES = 5;
   const WEAPONS = {
     laser: { name: 'LAZER', color: '#ff2bd6' },
     shotgun: { name: 'SAÇMA', color: '#ffe94a' },
@@ -201,18 +203,18 @@
         for (let i = 0; i < 9; i++) {
           const a = t.a + RG.rand(-0.38, 0.38);
           const sp = RG.rand(240, 300);
-          bullets.push({ x: bx, y: by, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 2.5, life: 1.1, age: 0, owner: t, pellet: true });
+          bullets.push({ x: bx, y: by, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r: 2.5, life: 1.1, age: 0, owner: t, pellet: true, bounces: 2 });
         }
         host.sfx('heavy'); shake = 5; t.weapon = null; t.cd = 0.4;
         return;
       }
       if (t.weapon === 'homing') {
-        bullets.push({ x: bx, y: by, vx: Math.cos(t.a) * 150, vy: Math.sin(t.a) * 150, r: 5, life: 10, age: 0, owner: t, homing: true });
+        bullets.push({ x: bx, y: by, vx: Math.cos(t.a) * 150, vy: Math.sin(t.a) * 150, r: 5, life: 7, age: 0, owner: t, homing: true, bounces: 99 });
         host.sfx('whoosh'); t.weapon = null; t.cd = 0.4;
         return;
       }
       if (n >= MAX_BULLETS) return;
-      bullets.push({ x: bx, y: by, vx: Math.cos(t.a) * 190, vy: Math.sin(t.a) * 190, r: 3.5, life: 9, age: 0, owner: t });
+      bullets.push({ x: bx, y: by, vx: Math.cos(t.a) * 190, vy: Math.sin(t.a) * 190, r: 3.5, life: BULLET_LIFE, age: 0, owner: t, bounces: BULLET_BOUNCES });
       t.cd = 0.18;
       host.sfx('shoot');
     }
@@ -396,9 +398,11 @@
           let bounced = false;
           if (pointInWall(bl.x + bl.vx * sdt, bl.y, bl.r)) { bl.vx = -bl.vx; bounced = true; } else bl.x += bl.vx * sdt;
           if (pointInWall(bl.x, bl.y + bl.vy * sdt, bl.r)) { bl.vy = -bl.vy; bounced = true; } else bl.y += bl.vy * sdt;
-          if (bounced && !bl.pellet) host.sfx('bounce');
+          if (bounced) { bl.bounces--; if (!bl.pellet && bl.bounces >= 0) host.sfx('bounce'); }
+          if (bl.bounces < 0) break;
         }
-        let dead = bl.life <= 0;
+        let dead = bl.life <= 0 || bl.bounces < 0;
+        if (dead && !bl.pellet && !bl.homing) parts.burst(bl.x, bl.y, { n: 6, color: ['#fff', '#888'], speed: 60, life: 0.3, size: 3 });
         for (const t of tanks) {
           if (!t.alive || dead) continue;
           if (t === bl.owner) continue; // kendi mermin seni vurmaz
@@ -472,6 +476,9 @@
       for (const tk of tanks) if (tk.alive) drawTank(ctx, tk.x, tk.y, tk.a, tk.color, tk.weapon, t);
       // mermiler
       for (const b of bullets) {
+        // ömrü bitmek üzere olan mermi yanıp söner
+        const fading = !b.pellet && (b.life < 1 || b.bounces === 0);
+        ctx.globalAlpha = fading ? 0.35 + 0.65 * (Math.sin(performance.now() / 45) > 0 ? 1 : 0) : 1;
         if (b.homing) {
           const a = Math.atan2(b.vy, b.vx);
           ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(a);
@@ -483,6 +490,7 @@
           ctx.beginPath(); ctx.arc(b.x, b.y, b.r, 0, 7); ctx.fill();
         }
       }
+      ctx.globalAlpha = 1;
       // lazerler
       for (const l of lasers) {
         ctx.save();
