@@ -56,7 +56,7 @@
     const vsBot = host.mode === '1p';
     const parts = new RG.Particles();
     const sv = host.load();
-    let maze, walls, tanks, bullets, crates, lasers, roundOver, roundT, crateT, shake, roundNo = 0, banner = 0;
+    let maze, walls, tanks, bullets, crates, lasers, roundOver, roundWinner = null, roundT, crateT, shake, roundNo = 0, banner = 0;
     const scores = [0, 0];
     let streak = 0;
 
@@ -163,7 +163,7 @@
       roundNo++;
       maze = genMaze(); walls = maze.rects;
       bullets = []; crates = []; lasers = []; parts.list.length = 0;
-      roundOver = false; roundT = 0; crateT = 4; shake = 0; banner = 1.4;
+      roundOver = false; roundWinner = null; roundT = 0; crateT = 4; shake = 0; banner = 1.4;
       // tankları birbirinden uzak hücrelere yerleştir
       const c1 = [RG.randInt(0, 1), RG.randInt(0, maze.rows - 1)];
       const c2 = [RG.randInt(maze.cols - 2, maze.cols - 1), RG.randInt(0, maze.rows - 1)];
@@ -188,7 +188,7 @@
       if (t.weapon === 'laser') {
         const victims = new Set();
         const res = trace(bx, by, t.a, 1500, 2, 0.5, (x, y, d) => {
-          for (const o of tanks) if (o.alive && (o !== t || d > 40) && RG.dist(x, y, o.x, o.y) < TR) victims.add(o);
+          for (const o of tanks) if (o.alive && o !== t && RG.dist(x, y, o.x, o.y) < TR) victims.add(o);
           return false;
         });
         lasers.push({ pts: res.pts, life: 0.5 });
@@ -218,8 +218,21 @@
     }
 
     function killTank(t) {
-      if (!t.alive) return;
+      if (!t.alive || roundOver) return; // ilk ölümde tur biter, sonraki isabetler sayılmaz
       t.alive = false;
+      const rest = tanks.filter((o) => o.alive);
+      if (rest.length === 1) {
+        roundOver = true; roundT = 0; roundWinner = rest[0];
+        scores[roundWinner.id]++;
+        if (vsBot) {
+          if (roundWinner.id === 0) {
+            streak++;
+            const s = host.load();
+            host.save({ wins: (s.wins || 0) + 1, bestStreak: Math.max(s.bestStreak || 0, streak) });
+            setTimeout(() => host.sfx('win'), 400);
+          } else { streak = 0; setTimeout(() => host.sfx('lose'), 400); }
+        } else setTimeout(() => host.sfx('win'), 400);
+      }
       parts.burst(t.x, t.y, { n: 50, color: [t.color, '#ffe94a', '#ff7a1f', '#fff'], speed: 300, life: 0.9, drag: 2, size: 6 });
       parts.burst(t.x, t.y, { n: 16, color: ['#444', '#777'], speed: 80, life: 1.5, size: 10 });
       host.sfx('explosion'); shake = 12;
@@ -236,7 +249,7 @@
       // 1) Tehlike: yaklaşan mermi var mı?
       if (ai.dodge <= 0) {
         for (const b of bullets) {
-          if (b.owner === t && b.age < 0.4) continue;
+          if (b.owner === t) continue;
           const sp = Math.hypot(b.vx, b.vy) || 1;
           for (let k = 1; k <= 8; k++) {
             const px = b.x + b.vx * k * 0.07, py = b.y + b.vy * k * 0.07;
@@ -265,7 +278,6 @@
           if (pointInWall(sx, sy, 3)) continue;
           let selfHit = false;
           const r = trace(sx, sy, a, len, 5, 3.5, (x, y, d) => {
-            if (d > 50 && RG.dist(x, y, t.x, t.y) < TR + 6) { selfHit = true; return true; }
             return RG.dist(x, y, enemy.x, enemy.y) < TR + 2;
           });
           if (r.hit && !selfHit) {
@@ -367,7 +379,7 @@
         const bl = bullets[i];
         bl.age += dt; bl.life -= dt;
         if (bl.homing && bl.age > 0.7) {
-          const target = tanks.filter((o) => o.alive && (o !== bl.owner || bl.age > 3)).sort((p, q) => RG.dist(p.x, p.y, bl.x, bl.y) - RG.dist(q.x, q.y, bl.x, bl.y))[0];
+          const target = tanks.filter((o) => o.alive && o !== bl.owner).sort((p, q) => RG.dist(p.x, p.y, bl.x, bl.y) - RG.dist(q.x, q.y, bl.x, bl.y))[0];
           if (target) {
             let tx = target.x, ty = target.y;
             const path = bfs(cellOf(bl.x, bl.y), cellOf(target.x, target.y));
@@ -389,8 +401,7 @@
         let dead = bl.life <= 0;
         for (const t of tanks) {
           if (!t.alive || dead) continue;
-          const grace = bl.homing ? 1.2 : 0.12;
-          if (t === bl.owner && bl.age < grace) continue;
+          if (t === bl.owner) continue; // kendi mermin seni vurmaz
           if (RG.dist(bl.x, bl.y, t.x, t.y) < TR + bl.r) { killTank(t); dead = true; }
         }
         if (dead) {
@@ -417,25 +428,9 @@
       for (const c of crates) c.t += dt;
 
       // tur sonu
-      const alive = tanks.filter((t) => t.alive);
-      if (!roundOver && alive.length <= 1) { roundOver = true; roundT = 0; }
       if (roundOver) {
         roundT += dt;
-        if (roundT > 2.6) {
-          const winner = tanks.filter((t) => t.alive);
-          if (winner.length === 1) {
-            scores[winner[0].id]++;
-            if (vsBot) {
-              if (winner[0].id === 0) {
-                streak++;
-                const s = host.load();
-                host.save({ wins: (s.wins || 0) + 1, bestStreak: Math.max(s.bestStreak || 0, streak) });
-                host.sfx('win');
-              } else { streak = 0; host.sfx('lose'); }
-            } else host.sfx('win');
-          }
-          newRound();
-        }
+        if (roundT > 2.4) newRound();
       }
     }
 
@@ -511,10 +506,8 @@
       }
       RG.text(ctx, 'TUR ' + roundNo, 480, 22, { size: 13, color: '#7fe0a8' });
       if (banner > 0) RG.text(ctx, 'TUR ' + roundNo + ' • HAZIR OL!', 480, 270, { size: 34, color: '#39ff88', glow: '#39ff88' });
-      if (roundOver && roundT > 0.8) {
-        const w = tanks.filter((tk) => tk.alive);
-        const msg = w.length === 1 ? names[w[0].id] + ' KAZANDI!' : 'BERABERE!';
-        RG.text(ctx, msg, 480, 270, { size: 40, color: w.length === 1 ? w[0].color : '#fff', glow: '#000' });
+      if (roundOver && roundT > 0.5 && roundWinner) {
+        RG.text(ctx, names[roundWinner.id] + ' KAZANDI!', 480, 270, { size: 40, color: roundWinner.color, glow: '#000' });
       }
       if (vsBot && sv.wins) RG.text(ctx, 'Toplam galibiyet: ' + (host.load().wins || 0), 480, 528, { size: 11, color: '#4c7a5d', shadow: false });
     }

@@ -12,7 +12,7 @@ Portal.list([
   {
     id: 'ates-ve-su',
     title: 'Ateş ve Su: Element Tapınağı',
-    desc: 'İki kişilik co-op bulmaca platform, 6 bölüm. Ateş lavdan, Su sudan geçer; yeşil zehirden ikisi de kaçar.',
+    desc: 'İki kişilik co-op bulmaca platform, 8 bölüm. Ateş lavdan, Su sudan geçer; yeşil zehirden ikisi de kaçar.',
     tags: ['2 Kişilik', 'Aksiyon'],
     players: '2P',
     color: '#ff6a1f',
@@ -36,7 +36,7 @@ Portal.list([
   {
     id: 'yercekimi-kosucusu',
     title: 'Yerçekimi Koşucusu',
-    desc: 'Havada asılı platformlar arasında tek tuşla yerçekimini çevir. Tek kişi, botlarla yarış veya 4 kişilik parti.',
+    desc: 'Tek tuşla yerçekimini çevir, dönen testerelerden kaç, bitiş çizgisine ilk sen var. Her tur farklı harita; 2 veya 4 kişi, botlu ya da botsuz.',
     tags: ['Refleks', '2 Kişilik'],
     players: '1P / 2P / 4P',
     color: '#ff2bd6',
