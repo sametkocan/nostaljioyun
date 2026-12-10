@@ -20,9 +20,9 @@
       build(g) {
         g.h(9, 30, 9); g.h(15, 16, 9, 'L'); g.h(21, 22, 9, 'W');
         g.rect(6, 11, 7, 12);
-        g.h(5, 26, 13); g.h(15, 16, 13, 'G');
+        g.h(5, 26, 13); g.h(15, 15, 13, 'G');
         g.rect(28, 15, 30, 16);
-        g.h(9, 10, 17, 'L'); g.h(15, 16, 17, 'W');
+        g.h(10, 10, 17, 'L'); g.h(16, 16, 17, 'W');
       },
       spawn: { fire: [2, 16], water: [4, 16] },
       doors: { fire: [27, 8], water: [29, 8] },
@@ -33,7 +33,7 @@
       build(g) {
         g.h(6, 30, 9); g.h(13, 14, 9, 'G');
         g.rect(3, 11, 4, 12);
-        g.h(1, 26, 13); g.h(9, 10, 13, 'L'); g.h(17, 18, 13, 'W');
+        g.h(1, 26, 13); g.h(9, 9, 13, 'L'); g.h(17, 17, 13, 'W');
         g.rect(28, 15, 30, 16);
       },
       spawn: { fire: [2, 16], water: [4, 16] },
@@ -72,6 +72,41 @@
       buttons: [{ c: 15, r: 16, g: 1 }, { c: 20, r: 16, g: 1 }, { c: 16, r: 12, g: 2 }, { c: 12, r: 7, g: 2 }],
       platforms: [{ x: 27, y: 16.5, w: 3, x2: 27, y2: 8, auto: true, speed: 75 }],
       gems: [['r', 7, 16], ['b', 12, 16], ['r', 23, 12], ['b', 22, 12], ['r', 9, 7], ['b', 20, 7], ['r', 25, 16], ['b', 28, 16]],
+    },
+    {
+      name: 'Kaldıraç Odası',
+      build(g) {
+        g.h(15, 16, 17, 'W'); g.h(21, 22, 17, 'L');
+        g.h(14, 30, 11); g.h(19, 19, 11, 'G');
+        g.rect(28, 9, 30, 10);
+        g.h(16, 26, 7); g.h(22, 22, 7, 'L'); g.h(24, 24, 7, 'W');
+      },
+      spawn: { fire: [2, 16], water: [4, 16] },
+      doors: { fire: [17, 6], water: [19, 6] },
+      levers: [{ c: 8, r: 16, g: 1 }, { c: 15, r: 10, g: 1 }],
+      gates: [{ c: 24, r: 8, h: 3, g: 2 }],
+      buttons: [{ c: 22, r: 10, g: 2 }, { c: 27, r: 10, g: 2 }],
+      platforms: [{ x: 11, y: 16.53, w: 3, x2: 11, y2: 11, g: 1, speed: 100 }],
+      gems: [['r', 15, 15], ['b', 21, 15], ['r', 25, 16], ['b', 27, 16], ['r', 16, 10], ['b', 18, 10], ['r', 21, 6], ['b', 25, 6]],
+    },
+    {
+      name: 'Element Çekirdeği',
+      build(g) {
+        g.h(1, 9, 5);
+        g.h(1, 20, 9); g.h(13, 14, 9, 'L'); g.h(15, 16, 9, 'W');
+        g.h(17, 20, 5);
+        g.h(27, 28, 9);
+        g.h(22, 30, 13);
+        g.h(1, 10, 13);
+        g.h(22, 26, 17, 'G'); g.h(11, 12, 17, 'W'); g.h(15, 16, 17, 'L');
+      },
+      spawn: { fire: [2, 4], water: [4, 4] },
+      doors: { fire: [3, 16], water: [5, 16] },
+      levers: [{ c: 8, r: 8, g: 1 }],
+      gates: [{ c: 18, r: 6, h: 3, g: 1 }, { c: 9, r: 14, h: 3, g: 2 }],
+      buttons: [{ c: 7, r: 16, g: 2 }, { c: 18, r: 16, g: 2 }],
+      platforms: [{ x: 21, y: 9, w: 2, x2: 25, y2: 9, auto: true, speed: 70 }],
+      gems: [['r', 6, 4], ['b', 7, 4], ['r', 13, 8], ['b', 15, 8], ['r', 23, 8], ['b', 24, 8], ['r', 25, 12], ['b', 27, 12], ['r', 15, 16], ['b', 11, 16]],
     },
   ];
 
@@ -185,7 +220,7 @@
     const lvIndex = host.mode | 0;
     const L = LEVELS[lvIndex];
     const parts = new RG.Particles();
-    let grid, heroes, gates, buttons, platforms, gems, doors, state, stateT, time, collected, groupOn, flash;
+    let grid, heroes, levers, leverOn, gates, buttons, platforms, gems, doors, state, stateT, time, collected, groupOn, flash;
 
     function reset() {
       grid = buildGrid(L);
@@ -194,6 +229,8 @@
         return { kind, x: c * T + 5, y: (r + 1) * T - 28, w: 20, h: 28, vx: 0, vy: 0, ground: false, on: null, coyote: 0, buffer: 0, face: 1, alive: true, inDoor: false };
       };
       heroes = [mk('fire'), mk('water')];
+      levers = (L.levers || []).map((lv) => ({ x: lv.c * T + 5, y: (lv.r + 1) * T - 14, w: 20, h: 14, g: lv.g, cool: 0 }));
+      leverOn = {};
       gates = (L.gates || []).map((gt) => ({ x: gt.c * T + 7, y: gt.r * T, w: 16, full: gt.h * T, open: 0, g: gt.g }));
       buttons = (L.buttons || []).map((b) => ({ x: b.c * T + 3, y: (b.r + 1) * T - 6, w: 24, h: 6, g: b.g, down: false }));
       platforms = (L.platforms || []).map((p) => ({
@@ -273,6 +310,15 @@
 
       // düğmeler
       groupOn = {};
+      for (const lv of levers) {
+        lv.cool -= dt;
+        for (const h of heroes) {
+          if (!h.alive || lv.cool > 0 || !RG.rectsOverlap(h, { x: lv.x - 4, y: lv.y - 10, w: lv.w + 8, h: lv.h + 10 })) continue;
+          const on = !!leverOn[lv.g];
+          if ((!on && h.vx > 60) || (on && h.vx < -60)) { leverOn[lv.g] = !on; host.sfx('door'); for (const o of levers) if (o.g === lv.g) o.cool = 0.5; }
+        }
+      }
+      for (const g in leverOn) if (leverOn[g]) groupOn[g] = true;
       for (const b of buttons) {
         const was = b.down;
         b.down = heroes.some((h) => h.alive && RG.rectsOverlap(h, { x: b.x, y: b.y - 4, w: b.w, h: b.h + 4 }));
@@ -400,6 +446,15 @@
         ctx.fillStyle = GROUP_COLORS[b.g];
         ctx.fillRect(b.x, b.down ? b.y + 3 : b.y, b.w, b.down ? 3 : 6);
       }
+      // kaldıraçlar
+      for (const lv of levers) {
+        const on = !!leverOn[lv.g];
+        ctx.fillStyle = '#2a2414'; ctx.fillRect(lv.x - 2, lv.y + 8, lv.w + 4, 6);
+        ctx.save(); ctx.translate(lv.x + lv.w / 2, lv.y + 10); ctx.rotate(on ? 0.6 : -0.6);
+        ctx.fillStyle = '#ccc'; ctx.fillRect(-2, -20, 4, 20);
+        ctx.fillStyle = GROUP_COLORS[lv.g]; ctx.beginPath(); ctx.arc(0, -20, 5, 0, 7); ctx.fill();
+        ctx.restore();
+      }
       // kapılar (bariyer)
       for (const g of gates) {
         const hh = g.full * (1 - g.open);
@@ -460,7 +515,7 @@
   function fmt(s) { const m = Math.floor(s / 60), ss = Math.floor(s % 60); return m + ':' + (ss < 10 ? '0' : '') + ss; }
 
   Portal.register('ates-ve-su', {
-    controls: [['WASD', 'Ateş'], ['← ↑ →', 'Su'], ['Kapılar', 'İkiniz de kendi kapınıza!']],
+    controls: [['WASD', 'Ateş'], ['← ↑ →', 'Su'], ['Kaldıraç', 'Üzerinden yürüyerek çevir']],
     modes(save) {
       const un = save.unlocked || 1, best = save.best || {};
       return LEVELS.map((l, i) => ({

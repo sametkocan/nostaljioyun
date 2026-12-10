@@ -10,10 +10,10 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 
 | Oyun | Oyuncu | Kontroller |
 |---|---|---|
-| Ateş ve Su: Element Tapınağı (4 bölüm) | 2P co-op | Ateş: WASD • Su: Ok tuşları |
+| Ateş ve Su: Element Tapınağı (6 bölüm) | 2P co-op | Ateş: WASD • Su: Ok tuşları |
 | Labirent Tank Savaşı | 1P (bot) / 2P | P1: WASD + Space • P2: Oklar + Enter |
-| Elektrik Adam | 1P | ← → ↑ ↓ • A yumruk • S tekme • D elektrik |
-| Yerçekimi Koşucusu | 1P / 2P / 4P | 1P: Space • 2P: W / ↑ • 4P: Q / P / C / M |
+| Elektrik Adam (7 düşman türü + boss, antrenman modu) | 1P | ← → ↑(x2) ↓ blok • A yumruk • S tekme • D elektrik • F zaman bükme • Shift / ←← atılma |
+| Yerçekimi Koşucusu (botlarla yarış dahil) | 1P / 2P / 4P | 1P: Space • 2P: W / ↑ • 4P: Q / P / C / M |
 | Kafa Topu: Arena Futbol | 1P (bot) / 2P | P1: A D W + Space • P2: ← → ↑ + Enter |
 
 Her oyunda: **R** yeniden başlat, **Esc** duraklat. Üst barda Ana Menü / Yeniden Başlat / Mod / Ses düğmeleri var.

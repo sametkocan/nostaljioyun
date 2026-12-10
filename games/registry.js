@@ -12,7 +12,7 @@ Portal.list([
   {
     id: 'ates-ve-su',
     title: 'Ateş ve Su: Element Tapınağı',
-    desc: 'İki kişilik co-op bulmaca platform. Ateş lavdan, Su sudan geçer; yeşil zehirden ikisi de kaçar.',
+    desc: 'İki kişilik co-op bulmaca platform, 6 bölüm. Ateş lavdan, Su sudan geçer; yeşil zehirden ikisi de kaçar.',
     tags: ['2 Kişilik', 'Aksiyon'],
     players: '2P',
     color: '#ff6a1f',
@@ -28,7 +28,7 @@ Portal.list([
   {
     id: 'elektrik-adam',
     title: 'Elektrik Adam',
-    desc: 'Neon çöp adam arena dövüşü. Kombo yap, enerjini doldur, elektrik saldırısıyla dalgaları temizle.',
+    desc: 'Neon çöp adam arena dövüşü. 7 düşman türü, boss, zincir kombolar, kontra, atılma ve zaman bükme.',
     tags: ['Aksiyon', 'Refleks'],
     players: '1P',
     color: '#00f0ff',
@@ -36,7 +36,7 @@ Portal.list([
   {
     id: 'yercekimi-kosucusu',
     title: 'Yerçekimi Koşucusu',
-    desc: 'Tek tuşla yerçekimini ters çevir, boşluklardan ve lazerlerden kaç. 1, 2 veya 4 kişi.',
+    desc: 'Havada asılı platformlar arasında tek tuşla yerçekimini çevir. Tek kişi, botlarla yarış veya 4 kişilik parti.',
     tags: ['Refleks', '2 Kişilik'],
     players: '1P / 2P / 4P',
     color: '#ff2bd6',

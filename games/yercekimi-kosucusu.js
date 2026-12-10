@@ -1,263 +1,367 @@
 /* ==========================================================
-   YERÇEKİMİ KOŞUCUSU  (tek tuşla yerçekimi çevir)
-   1P: Space  •  2P: W / ↑  •  4P: Q / P / C / M
+   YERÇEKİMİ KOŞUCUSU — v2
+   Havada asılı platformlar arasında tek tuşla yerçekimini çevir.
+   1P: Space • 2P: W / ↑ • 4P: Q / P / C / M • Botlarla yarış
+   Kamera öndeki koşucuyu takip eder; geride kalan elenir.
    ========================================================== */
 (function () {
   'use strict';
-  const TOP = 70, BOT = 470, PW = 22, PH = 30, G = 2700;
-  const PLAYER_DEFS = {
-    '1p': [{ key: 'Space', label: 'Space', color: '#ff2bd6' }],
-    '2p': [{ key: 'KeyW', label: 'W', color: '#ff2bd6' }, { key: 'ArrowUp', label: '↑', color: '#00f0ff' }],
-    '4p': [
-      { key: 'KeyQ', label: 'Q', color: '#ff2bd6' }, { key: 'KeyP', label: 'P', color: '#00f0ff' },
-      { key: 'KeyC', label: 'C', color: '#39ff88' }, { key: 'KeyM', label: 'M', color: '#ffe94a' },
-    ],
+  const PW = 22, PH = 30, TH = 16, G = 2600, ANCHOR = 380;
+  const LANES = [70, 140, 210, 280, 350, 420, 490];
+  const COLORS = ['#ff2bd6', '#00f0ff', '#39ff88', '#ffe94a'];
+  const MODES = {
+    '1p': { humans: [['Space', 'Space']], bots: 0, rounds: false },
+    '1p3b': { humans: [['Space', 'Space']], bots: 3, rounds: true },
+    '2p': { humans: [['KeyW', 'W'], ['ArrowUp', '↑']], bots: 0, rounds: true },
+    '2p2b': { humans: [['KeyW', 'W'], ['ArrowUp', '↑']], bots: 2, rounds: true },
+    '4p': { humans: [['KeyQ', 'Q'], ['KeyP', 'P'], ['KeyC', 'C'], ['KeyM', 'M']], bots: 0, rounds: true },
   };
+  const WIN_SCORE = 5;
 
-  function drawRunner(ctx, x, y, color, up, t, label) {
+  function drawRunner(ctx, x, y, color, up, t, num, label, alpha) {
     ctx.save();
+    ctx.globalAlpha = alpha == null ? 1 : alpha;
     ctx.translate(x + PW / 2, y + PH / 2);
     if (up) ctx.scale(1, -1);
-    ctx.shadowColor = color; ctx.shadowBlur = 12;
-    ctx.fillStyle = color;
-    ctx.fillRect(-9, -15, 18, 16);           // gövde+kafa
-    const s = Math.sin(t * 22) * 5;
-    ctx.fillRect(-7 + s * 0.5, 1, 5, 14);    // bacaklar
-    ctx.fillRect(2 - s * 0.5, 1, 5, 14);
+    const s = Math.sin(t * 22);
+    // bacaklar
+    ctx.fillStyle = '#1a1530';
+    ctx.save(); ctx.translate(-3, 3); ctx.rotate(s * 0.7); ctx.fillRect(-2.5, 0, 5, 12); ctx.fillStyle = color; ctx.fillRect(-3, 10, 8, 4); ctx.restore();
+    ctx.fillStyle = '#2a2448';
+    ctx.save(); ctx.translate(3, 3); ctx.rotate(-s * 0.7); ctx.fillRect(-2.5, 0, 5, 12); ctx.fillStyle = color; ctx.fillRect(-3, 10, 8, 4); ctx.restore();
+    // gövde
+    ctx.shadowColor = color; ctx.shadowBlur = 10;
+    ctx.fillStyle = '#e9e6ff';
+    ctx.fillRect(-7, -9, 14, 13);
+    ctx.fillStyle = color; ctx.fillRect(-7, -1, 14, 3);
+    // kol
+    ctx.save(); ctx.translate(0, -6); ctx.rotate(-s * 0.9); ctx.fillStyle = '#c9c4ee'; ctx.fillRect(-2, 0, 4, 10); ctx.restore();
+    // kafa
+    ctx.fillStyle = '#f4f2ff'; ctx.fillRect(-6, -17, 13, 9);
     ctx.shadowBlur = 0;
-    ctx.fillStyle = '#05030f';
-    ctx.fillRect(1, -11, 7, 4);              // vizör
-    ctx.fillStyle = '#fff'; ctx.fillRect(5, -11, 2, 2);
+    ctx.fillStyle = color; ctx.fillRect(1, -15, 7, 4); // vizör
+    if (num) {
+      ctx.save(); if (up) ctx.scale(1, -1);
+      ctx.fillStyle = '#05030f'; ctx.font = 'bold 8px ' + RG.FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), 0, up ? 3 : -4); ctx.restore();
+    }
     ctx.restore();
     if (label) RG.text(ctx, label, x + PW / 2, up ? y + PH + 12 : y - 10, { size: 11, color, shadow: false });
   }
 
+  function drawSky(ctx, camX, t) {
+    const g = ctx.createLinearGradient(0, 0, 0, 540);
+    g.addColorStop(0, '#120634'); g.addColorStop(0.55, '#3a0f5a'); g.addColorStop(0.8, '#ff4d8d'); g.addColorStop(1, '#ffb36b');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 960, 540);
+    // güneş
+    ctx.fillStyle = 'rgba(255,214,120,.85)'; ctx.beginPath(); ctx.arc(720, 400, 90, 0, 7); ctx.fill();
+    ctx.fillStyle = '#3a0f5a';
+    for (let i = 0; i < 6; i++) ctx.fillRect(620, 360 + i * 14, 200, 3 + i);
+    // bulutlar
+    ctx.fillStyle = 'rgba(255,255,255,.10)';
+    for (let i = 0; i < 6; i++) {
+      const x = ((i * 260 - camX * 0.08) % 1560 + 1560) % 1560 - 300, y = 70 + (i * 53) % 160;
+      ctx.beginPath(); ctx.ellipse(x, y, 90, 18, 0, 0, 7); ctx.ellipse(x + 50, y - 10, 60, 16, 0, 0, 7); ctx.fill();
+    }
+    // uzak şehir
+    for (const [k, col, base] of [[0.15, '#2a0b4a', 380], [0.3, '#1a0733', 430]]) {
+      ctx.fillStyle = col;
+      for (let i = 0; i < 26; i++) {
+        const w = 40 + (i * 29) % 50, h = 60 + (i * 71) % 140;
+        const x = ((i * 70 - camX * k) % 1820 + 1820) % 1820 - 100;
+        ctx.fillRect(x, base - h + 160, w, h + 200);
+      }
+    }
+  }
+  function drawPlatform(ctx, x, y, w, t) {
+    ctx.fillStyle = '#1b1635'; ctx.fillRect(x, y, w, TH);
+    ctx.fillStyle = '#3d3470'; ctx.fillRect(x, y + 3, w, 3); ctx.fillRect(x, y + TH - 6, w, 3);
+    ctx.fillStyle = '#8f87bd';
+    for (let i = x + 6; i < x + w - 6; i += 14) ctx.fillRect(i, y + 6, 6, 4);
+    ctx.fillStyle = '#00f0ff'; ctx.shadowColor = '#00f0ff'; ctx.shadowBlur = 8;
+    ctx.fillRect(x, y, w, 2); ctx.fillRect(x, y + TH - 2, w, 2);
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#ff2bd6'; ctx.fillRect(x, y, 3, TH); ctx.fillRect(x + w - 3, y, 3, TH);
+  }
+
   function cover(ctx, w, h, t) {
     ctx.save(); ctx.scale(w / 320, h / 200);
-    ctx.fillStyle = '#0a0418'; ctx.fillRect(0, 0, 320, 200);
-    for (let i = 0; i < 30; i++) { ctx.fillStyle = 'rgba(255,255,255,' + (0.2 + (i % 3) * 0.2) + ')'; ctx.fillRect((i * 67 - t * 60 * (1 + i % 3)) % 320 + 320 * (((i * 67 - t * 60 * (1 + i % 3)) % 320) < 0), (i * 37) % 200, 2, 2); }
-    ctx.fillStyle = '#ff2bd6'; ctx.shadowColor = '#ff2bd6'; ctx.shadowBlur = 10;
-    ctx.fillRect(0, 165, 130, 6); ctx.fillRect(190, 165, 130, 6);
-    ctx.fillRect(60, 30, 200, 6);
-    ctx.shadowBlur = 0;
-    ctx.fillStyle = '#ff2b4d'; ctx.fillRect(250, 36, 4, 60);
-    ctx.save(); ctx.scale(1.2, 1.2);
-    const k = (Math.sin(t * 2) + 1) / 2;
-    drawRunner(ctx, 70, 108, '#00f0ff', false, t);
-    drawRunner(ctx, 120, 30 + 0, '#ff2bd6', true, t);
+    ctx.save(); ctx.scale(1 / 3, 200 / 540); drawSky(ctx, t * 200, t);
+    drawPlatform(ctx, 0, 430, 420, t); drawPlatform(ctx, 300, 140, 380, t); drawPlatform(ctx, 620, 350, 340, t); drawPlatform(ctx, 80, 70, 200, t);
     ctx.restore();
-    void k;
-    RG.text(ctx, 'YERÇEKİMİ', 160, 100, { size: 26, color: '#fff', glow: '#ff2bd6' });
-    RG.text(ctx, 'KOŞUCUSU', 160, 128, { size: 18, color: '#00f0ff', glow: '#00f0ff' });
+    ctx.save(); ctx.scale(1.4, 1.4);
+    drawRunner(ctx, 40, 132 / 1.4 * 1.1 - 1, '#00f0ff', false, t, 2);
+    drawRunner(ctx, 130, 52 / 1.4 + 1, '#ff2bd6', true, t, 1);
+    drawRunner(ctx, 180, 92, '#39ff88', false, t, 3);
+    ctx.restore();
+    RG.text(ctx, 'YERÇEKİMİ', 160, 104, { size: 26, color: '#fff', glow: '#ff2bd6' });
+    RG.text(ctx, 'KOŞUCUSU', 160, 130, { size: 18, color: '#00f0ff', glow: '#00f0ff' });
     ctx.restore();
   }
 
   function create(host) {
-    const mode = host.mode || '1p';
-    const defs = PLAYER_DEFS[mode];
-    const multi = defs.length > 1;
+    const modeId = host.mode || '1p';
+    const M = MODES[modeId];
     const sv = host.load();
     const parts = new RG.Particles();
-    let rects = [], lasers = [], genX = 0, camX = 0, speed = 330, elapsed = 0;
-    let countdown = 3, over = false, overT = 0, winner = null, saved = false, newRecord = false;
-    const stars = Array.from({ length: 70 }, () => ({ x: Math.random() * 960, y: RG.rand(TOP, BOT), z: RG.rand(0.1, 0.6) }));
+    const total = M.humans.length + M.bots;
+    const solo = !M.rounds;
+    const points = new Array(total).fill(0);
+    let plats, corridors, gen, camX, speed, elapsed, runners, state, stateT, roundNo = 0, roundWinner = null, champion = null, newRecord = false, toasts = [];
 
-    const players = defs.map((d, i) => ({
-      ...d, idx: i, x: 260 - i * 26, y: BOT - PH - i * 0, vy: 0, dir: 1, ground: true, alive: true, coyote: 0, dist: 0, deathT: 0,
-    }));
-
-    /* ---------- Parça üretimi ---------- */
-    function addFloor(x, w) { rects.push({ x, y: BOT, w, h: 540 - BOT + 40, kind: 'floor' }); }
-    function addCeil(x, w) { rects.push({ x, y: -40, w, h: TOP + 40, kind: 'ceil' }); }
-    function both(w) { addFloor(genX, w); addCeil(genX, w); genX += w; }
-    function gen() {
-      const d = RG.clamp((genX - 1500) / 22000, 0, 1); // zorluk 0..1
-      const r = Math.random();
-      // her özel parçadan önce güvenli bölge
-      both(RG.rand(170, 320) * (1 - d * 0.35));
-      if (r < 0.25) {
-        // zemin boşluğu (tavana geç)
-        const w = RG.rand(180, 300) + d * 260;
-        addCeil(genX, w); genX += w;
-      } else if (r < 0.5) {
-        // tavan boşluğu (zemine geç)
-        const w = RG.rand(180, 300) + d * 260;
-        addFloor(genX, w); genX += w;
-      } else if (r < 0.62 && d > 0.1) {
-        // zikzak
-        const w1 = RG.rand(220, 320), w2 = RG.rand(220, 320);
-        if (Math.random() < 0.5) { addCeil(genX, w1); genX += w1; addFloor(genX, w2); genX += w2; }
-        else { addFloor(genX, w1); genX += w1; addCeil(genX, w2); genX += w2; }
-      } else if (r < 0.82) {
-        // yarım lazer
-        const w = RG.rand(300, 420);
-        const top = Math.random() < 0.5;
-        const blink = d > 0.25 && Math.random() < 0.4;
-        lasers.push({ x: genX + w / 2, y1: top ? TOP : 270, y2: top ? 270 : BOT, blink, phase: Math.random() * 2 });
-        both(w);
+    /* ---------- Seviye üretimi ---------- */
+    function travelTime(d) { d = Math.max(4, d); const v0 = 150; return (-v0 + Math.sqrt(v0 * v0 + 2 * G * d)) / G; }
+    function addPlat(x, y, w) { plats.push({ x, y, w, h: TH }); }
+    function corridorHit(r) {
+      for (const c of corridors) if (r.x < c.x2 && r.x + r.w > c.x1 && r.y < c.y2 && r.y + r.h > c.y1) return true;
+      for (const p of plats) if (r.x < p.x + p.w + 40 && r.x + r.w + 40 > p.x && Math.abs(r.y - p.y) < 60) return true;
+      return false;
+    }
+    function genNext() {
+      const P = gen.last, g = gen.g;
+      const d01 = RG.clamp(gen.count / 60, 0, 1);
+      const vlo = speed * 0.95, vhi = Math.min(700, speed + 90 + gen.count * 2);
+      const fallLanes = LANES.filter((y) => (g > 0 ? y > P.y + 60 : y < P.y - 60));
+      const flipLanes = LANES.filter((y) => (g > 0 ? y < P.y - 60 : y > P.y + 60));
+      let flip = Math.random() < 0.62;
+      if (flip && !flipLanes.length) flip = false;
+      if (!flip && !fallLanes.length) flip = true;
+      const by = RG.pick(flip ? flipLanes : fallLanes);
+      let d;
+      if (!flip) d = g > 0 ? by - P.y : P.y - by;
+      else d = g > 0 ? (P.y - PH) - (by + TH) : by - (P.y + TH + PH);
+      const tt = travelTime(d);
+      const hlo = vlo * tt, hhi = vhi * tt;
+      const end = P.x + P.w;
+      let bx, bw;
+      if (!flip) {
+        bx = end - RG.rand(0, 120) + hlo * RG.rand(0, 0.7);
+        const bend = end + hhi + RG.rand(160, 420 - d01 * 180);
+        bw = bend - bx;
       } else {
-        // engel bloğu
-        const w = RG.rand(320, 440);
-        const fromFloor = Math.random() < 0.5, ph = RG.rand(130, 200), pw = RG.rand(40, 70);
-        both(w);
-        rects.push({ x: genX - w / 2 - pw / 2, y: fromFloor ? BOT - ph : TOP, w: pw, h: ph, kind: 'block' });
+        bx = end + hlo - RG.rand(60, 280 - d01 * 120);
+        bx = Math.max(bx, P.x + hhi * 0.6);
+        const bend = Math.max(bx + 220, end + hhi + RG.rand(140, 420 - d01 * 200));
+        bw = bend - bx;
+      }
+      const B = { x: bx, y: by, w: bw, h: TH };
+      const yTop = Math.min(P.y, by) - PH - 8, yBot = Math.max(P.y, by) + TH + PH + 8;
+      corridors.push({ x1: Math.min(P.x, bx) - 20, x2: bx + bw + 20, y1: yTop, y2: yBot });
+      if (corridors.length > 6) corridors.shift();
+      plats.push(B);
+      // süs / tuzak platformları (yolu kapatmayacak şekilde)
+      const nDecoy = RG.randInt(0, 2);
+      for (let k = 0; k < nDecoy; k++) {
+        const dr = { x: RG.rand(end - 200, bx + bw - 100), y: RG.pick(LANES), w: RG.rand(70, 220), h: TH };
+        if (!corridorHit(dr)) plats.push(dr);
+      }
+      gen.last = B; gen.g = flip ? -g : g; gen.count++;
+    }
+    function buildWorld() {
+      plats = []; corridors = [];
+      const start = { x: -300, y: 420, w: 1250, h: TH };
+      plats.push(start);
+      addPlat(150, 140, 520);
+      gen = { last: start, g: 1, count: 0 };
+      corridors.push({ x1: -300, x2: 950, y1: 140, y2: 420 + TH });
+      while (gen.last.x + gen.last.w < 2600) genNext();
+    }
+
+    function newRound() {
+      roundNo++;
+      speed = 300; elapsed = 0; camX = 0;
+      buildWorld();
+      parts.list.length = 0; toasts = [];
+      runners = [];
+      let idx = 0;
+      M.humans.forEach(([key, label]) => { runners.push(mkRunner(idx, key, M.humans.length > 1 || M.bots ? label : null, false)); idx++; });
+      for (let b = 0; b < M.bots; b++) { runners.push(mkRunner(idx, null, 'BOT', true)); idx++; }
+      state = 'count'; stateT = 0; roundWinner = null;
+    }
+    function mkRunner(i, key, label, bot) {
+      return { i, key, label, bot, color: COLORS[i % 4], num: i + 1, x: 300 - i * 30, y: 420 - PH, vy: 0, g: 1, ground: true, coyote: 0, alive: true, dist: 0, ai: { t: RG.rand(0, 0.1), delay: 0, err: 0.02 } };
+    }
+    newRound();
+
+    /* ---------- Fizik ---------- */
+    function stepRunner(r, dt, list, wantFlip, sim) {
+      r.coyote = r.ground ? 0.08 : r.coyote - dt;
+      if (wantFlip && r.coyote > 0) {
+        r.g = -r.g; r.vy = r.g * 150; r.ground = false; r.coyote = 0;
+        if (!sim) { host.sfx('flip'); parts.burst(r.x - camX + PW / 2, r.g > 0 ? r.y : r.y + PH, { n: 8, color: r.color, speed: 120, life: 0.3 }); }
+      }
+      const sx = r.x - camX;
+      const vx = speed * (sx < ANCHOR - 60 ? 1.08 : 1);
+      r.x += vx * dt;
+      for (const p of list) if (r.x < p.x + p.w && r.x + PW > p.x && r.y < p.y + p.h && r.y + PH > p.y) r.x = Math.min(r.x, p.x - PW);
+      r.vy = RG.clamp(r.vy + G * r.g * dt, -1100, 1100);
+      r.y += r.vy * dt;
+      r.ground = false;
+      for (const p of list) {
+        if (r.x < p.x + p.w && r.x + PW > p.x && r.y < p.y + p.h && r.y + PH > p.y) {
+          if (r.vy > 0) { r.y = p.y - PH; if (r.g > 0) r.ground = true; }
+          else { r.y = p.y + p.h; if (r.g < 0) r.ground = true; }
+          r.vy = 0;
+        }
       }
     }
-    both(1100);
-    while (genX < 2400) gen();
+    function nearPlats(x) { return plats.filter((p) => p.x + p.w > x - 60 && p.x < x + 900); }
 
-    function solidHits(p) {
-      const out = [];
-      for (const r of rects) if (p.x < r.x + r.w && p.x + PW > r.x && p.y < r.y + r.h && p.y + PH > r.y) out.push(r);
-      return out;
+    /* ---------- Bot ---------- */
+    function simulate(r, flipAt, list) {
+      const s = { x: r.x, y: r.y, vy: r.vy, g: r.g, ground: r.ground, coyote: r.coyote };
+      const dt = 1 / 30;
+      let cam = camX, lastX = s.x;
+      for (let k = 0; k < 45; k++) {
+        stepRunner(s, dt, list, k === flipAt, true);
+        cam += speed * dt;
+        if (s.y < -60 || s.y > 600) return k * dt;
+        if (s.x - cam < 40) return k * dt; // takıldı
+        lastX = s.x;
+      }
+      return 45 * dt + lastX * 0.00001;
     }
-    function kill(p) {
-      if (!p.alive) return;
-      p.alive = false; p.deathT = elapsed;
-      parts.burst(Math.max(10, p.x - camX + PW / 2), RG.clamp(p.y + PH / 2, 20, 520), { n: 40, color: [p.color, '#fff'], speed: 320, life: 0.8, size: 5 });
+    function botDecide(r, dt) {
+      const ai = r.ai;
+      if (ai.delay > 0) { ai.delay -= dt; if (ai.delay <= 0 && ai.pending) { ai.pending = false; return true; } return false; }
+      ai.t -= dt;
+      if (ai.t > 0 || !r.ground) return false;
+      ai.t = 0.07;
+      const list = nearPlats(r.x);
+      const H = 45 / 30 - 0.01;
+      const none = simulate(r, -1, list);
+      const keep = Math.max(none, simulate(r, 6, list), simulate(r, 12, list));
+      const flipNow = simulate(r, 0, list);
+      if ((none < H && flipNow >= H) || flipNow > keep + 0.04) {
+        ai.pending = true; ai.delay = RG.rand(0.005, 0.04) + (Math.random() < ai.err ? 0.2 : 0);
+      }
+      return false;
+    }
+
+    function kill(r, why) {
+      if (!r.alive) return;
+      r.alive = false;
+      const sx = RG.clamp(r.x - camX + PW / 2, 10, 950), sy = RG.clamp(r.y + PH / 2, 20, 520);
+      parts.burst(sx, sy, { n: 40, color: [r.color, '#fff'], speed: 320, life: 0.8, size: 5 });
       host.sfx('explosion');
+      if (!solo) toasts.push({ txt: (r.bot ? 'BOT ' + r.num : '[' + r.label + ']') + ' ELENDİ', color: r.color, life: 1.6 });
+      void why;
     }
 
     function update(dt) {
       parts.update(dt);
-      if (countdown > 0) {
-        const prev = Math.ceil(countdown);
-        countdown -= dt;
-        if (Math.ceil(countdown) !== prev) host.sfx(countdown > 0 ? 'tick' : 'powerup');
+      for (const t of toasts) t.life -= dt;
+      toasts = toasts.filter((t) => t.life > 0);
+      stateT += dt;
+      if (state === 'count') {
+        const prev = Math.ceil(3 - (stateT - dt));
+        if (Math.ceil(3 - stateT) !== prev) host.sfx(stateT >= 3 ? 'powerup' : 'tick');
+        if (stateT >= 3) { state = 'run'; stateT = 0; }
         return;
       }
-      if (over) {
-        overT += dt;
-        if (overT > 1.2 && (host.hit('Space') || host.hit('Enter'))) host.setMode(mode);
+      if (state === 'roundEnd') {
+        if (stateT > 2.6 && !champion) newRound();
+        if (champion && stateT > 1.5 && (host.hit('Space') || host.hit('Enter'))) host.setMode(modeId);
+        return;
+      }
+      if (state === 'over') {
+        if (stateT > 1.2 && (host.hit('Space') || host.hit('Enter'))) host.setMode(modeId);
         return;
       }
       elapsed += dt;
-      speed = Math.min(700, 330 + elapsed * 8);
-      camX += speed * dt;
-      while (genX < camX + 1400) gen();
-      rects = rects.filter((r) => r.x + r.w > camX - 200);
-      lasers = lasers.filter((l) => l.x > camX - 100);
+      speed = Math.min(640, 300 + elapsed * 6.5);
+      while (gen.last.x + gen.last.w < camX + 1700) genNext();
+      plats = plats.filter((p) => p.x + p.w > camX - 120);
 
-      for (const p of players) {
-        if (!p.alive) continue;
-        p.coyote = p.ground ? 0.1 : p.coyote - dt;
-        if (host.hit(p.key) && p.coyote > 0) {
-          p.dir *= -1; p.ground = false; p.coyote = 0; p.vy = p.dir * 120;
-          host.sfx('flip');
-          parts.burst(p.x - camX + PW / 2, p.dir > 0 ? p.y : p.y + PH, { n: 8, color: p.color, speed: 120, life: 0.3 });
-        }
-        // yatay: sabit konuma doğru koş
-        const anchor = camX + 300 - p.idx * 24;
-        const vx = speed + RG.clamp((anchor - p.x) * 3, -150, 260);
-        p.x += vx * dt;
-        for (const r of solidHits(p)) if (vx > 0) p.x = Math.min(p.x, r.x - PW);
-        // dikey
-        p.vy = RG.clamp(p.vy + G * p.dir * dt, -1000, 1000);
-        p.y += p.vy * dt;
-        p.ground = false;
-        for (const r of solidHits(p)) {
-          if (p.vy > 0) { p.y = r.y - PH; if (p.dir > 0) p.ground = true; }
-          else { p.y = r.y + r.h; if (p.dir < 0) p.ground = true; }
-          p.vy = 0;
-        }
-        // lazer
-        for (const l of lasers) {
-          const on = !l.blink || ((elapsed + l.phase) % 2.2) < 1.2;
-          if (on && p.x + PW > l.x - 3 && p.x < l.x + 3 && p.y + PH > l.y1 && p.y < l.y2) kill(p);
-        }
-        if (p.x - camX < -PW - 4 || p.y > 560 || p.y < -60) kill(p);
-        if (p.alive) p.dist = Math.floor((p.x - 260) / 40);
+      for (const r of runners) {
+        if (!r.alive) continue;
+        const flip = r.bot ? botDecide(r, dt) : host.hit(r.key);
+        stepRunner(r, dt, nearPlats(r.x), flip, false);
+        r.dist = Math.max(0, Math.floor((r.x - 300) / 40));
       }
+      // kamera öndekini izler
+      const alive = runners.filter((r) => r.alive);
+      const leader = alive.reduce((a, b) => (b.x > a.x ? b : a), alive[0] || runners[0]);
+      camX = Math.max(camX + speed * 0.9 * dt, leader.x - ANCHOR);
+      for (const r of alive) if (r.y < -70 || r.y > 610 || r.x - camX < -PW) kill(r);
 
-      const alive = players.filter((p) => p.alive);
-      if ((!multi && alive.length === 0) || (multi && alive.length <= 1)) {
-        if (multi && alive.length === 1 && !over) { winner = alive[0]; host.sfx('win'); }
-        over = true; overT = 0;
-        if (!multi && !saved) {
-          saved = true;
-          const d = players[0].dist;
-          if (d > (sv.best || 0)) { newRecord = true; host.save({ best: d }); }
-          host.sfx(newRecord ? 'win' : 'lose');
+      const left = runners.filter((r) => r.alive);
+      if (solo && left.length === 0) {
+        state = 'over'; stateT = 0;
+        const d = runners[0].dist;
+        if (d > (sv.best || 0)) { newRecord = true; host.save({ best: d }); }
+        host.sfx(newRecord ? 'win' : 'lose');
+      } else if (!solo && left.length <= 1) {
+        state = 'roundEnd'; stateT = 0;
+        roundWinner = left[0] || null;
+        if (roundWinner) {
+          points[roundWinner.i]++;
+          if (points[roundWinner.i] >= WIN_SCORE) {
+            champion = roundWinner;
+            if (!champion.bot && M.bots) { const s = host.load(); host.save({ botWins: (s.botWins || 0) + 1 }); }
+          }
         }
-        if (multi) { const s = host.load(); host.save({ multiGames: (s.multiGames || 0) + 1 }); }
+        host.sfx(roundWinner && !roundWinner.bot ? 'win' : 'lose');
       }
     }
 
     function draw(ctx) {
       const t = performance.now() / 1000;
-      const g = ctx.createLinearGradient(0, 0, 0, 540);
-      g.addColorStop(0, '#12052b'); g.addColorStop(0.5, '#05030f'); g.addColorStop(1, '#12052b');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, 960, 540);
-      for (const s of stars) {
-        const x = ((s.x - camX * s.z) % 960 + 960) % 960;
-        ctx.fillStyle = 'rgba(255,255,255,' + s.z + ')'; ctx.fillRect(x, s.y, 2, 2);
-      }
-      // hız çizgileri
-      ctx.strokeStyle = 'rgba(255,43,214,.08)'; ctx.lineWidth = 1;
-      for (let i = 0; i < 12; i++) { const x = ((i * 97 - camX * 1.4) % 960 + 960) % 960; ctx.beginPath(); ctx.moveTo(x, 120 + i * 25); ctx.lineTo(x + 60, 120 + i * 25); ctx.stroke(); }
-
-      // zemin / tavan / bloklar
-      for (const r of rects) {
-        const x = r.x - camX;
-        if (x > 960 || x + r.w < 0) continue;
-        ctx.fillStyle = r.kind === 'block' ? '#2a0d3d' : '#160a33';
-        ctx.fillRect(x, r.y, r.w, r.h);
-        ctx.save();
-        ctx.fillStyle = r.kind === 'block' ? '#ff2bd6' : '#00f0ff';
-        ctx.shadowColor = ctx.fillStyle; ctx.shadowBlur = 12;
-        if (r.kind === 'floor') ctx.fillRect(x, r.y, r.w, 3);
-        else if (r.kind === 'ceil') ctx.fillRect(x, r.y + r.h - 3, r.w, 3);
-        else { ctx.strokeStyle = '#ff2bd6'; ctx.lineWidth = 2; ctx.strokeRect(x + 1, r.y + 1, r.w - 2, r.h - 2); }
-        ctx.restore();
-        // dikey kenar çizgisi
-        ctx.fillStyle = 'rgba(0,240,255,.35)';
-        if (r.kind !== 'block') { ctx.fillRect(x, r.y, 2, r.h); ctx.fillRect(x + r.w - 2, r.y, 2, r.h); }
-      }
-      // lazerler
-      for (const l of lasers) {
-        const x = l.x - camX;
-        if (x < -10 || x > 970) continue;
-        const on = !l.blink || ((elapsed + l.phase) % 2.2) < 1.2;
-        ctx.save();
-        ctx.fillStyle = '#555'; ctx.fillRect(x - 7, l.y1 === TOP ? TOP : l.y2 - 8, 14, 8); ctx.fillRect(x - 7, l.y1 === TOP ? l.y2 - 8 : l.y1, 14, 8);
-        if (on) {
-          ctx.strokeStyle = '#ff2b4d'; ctx.shadowColor = '#ff2b4d'; ctx.shadowBlur = 18; ctx.lineWidth = 4 + Math.sin(t * 40) * 1.5;
-          ctx.beginPath(); ctx.moveTo(x, l.y1); ctx.lineTo(x, l.y2); ctx.stroke();
-          ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.shadowBlur = 0; ctx.stroke();
-        } else {
-          ctx.strokeStyle = 'rgba(255,43,77,.25)'; ctx.setLineDash([4, 6]); ctx.lineWidth = 2;
-          ctx.beginPath(); ctx.moveTo(x, l.y1); ctx.lineTo(x, l.y2); ctx.stroke();
-        }
-        ctx.restore();
-      }
-      // oyuncular
-      for (const p of players) if (p.alive) drawRunner(ctx, p.x - camX, p.y, p.color, p.dir < 0, t, multi ? p.label : null);
+      drawSky(ctx, camX, t);
+      ctx.save(); ctx.translate(-Math.round(camX), 0);
+      for (const p of plats) if (p.x - camX < 980 && p.x + p.w - camX > -20) drawPlatform(ctx, p.x, p.y, p.w, t);
+      for (const r of runners) if (r.alive) drawRunner(ctx, r.x, r.y, r.color, r.g < 0, t * (state === 'run' ? 1 : 0.2), total > 1 ? r.num : null, total > 1 && !r.bot ? r.label : null);
+      ctx.restore();
       parts.draw(ctx);
+      // ekran dışı göstergeleri
+      for (const r of runners) {
+        if (!r.alive) continue;
+        if (r.y < 0) { ctx.fillStyle = r.color; ctx.beginPath(); ctx.moveTo(r.x - camX + 11, 4); ctx.lineTo(r.x - camX + 3, 16); ctx.lineTo(r.x - camX + 19, 16); ctx.fill(); }
+        if (r.y > 540) { ctx.fillStyle = r.color; ctx.beginPath(); ctx.moveTo(r.x - camX + 11, 536); ctx.lineTo(r.x - camX + 3, 524); ctx.lineTo(r.x - camX + 19, 524); ctx.fill(); }
+      }
+      // tehlike kenarı
+      const gl = ctx.createLinearGradient(0, 0, 40, 0); gl.addColorStop(0, 'rgba(255,43,77,.45)'); gl.addColorStop(1, 'rgba(255,43,77,0)');
+      ctx.fillStyle = gl; ctx.fillRect(0, 0, 40, 540);
 
       // HUD
-      if (!multi) {
-        RG.text(ctx, players[0].dist + ' m', 480, 30, { size: 26, color: '#fff', glow: '#ff2bd6' });
-        RG.text(ctx, 'REKOR ' + Math.max(sv.best || 0, players[0].dist) + ' m', 940, 30, { size: 13, color: '#ffe94a', align: 'right' });
+      ctx.fillStyle = 'rgba(5,3,15,.6)'; ctx.fillRect(0, 0, 960, 34);
+      if (solo) {
+        RG.text(ctx, runners[0].dist + ' m', 480, 18, { size: 22, color: '#fff', glow: '#ff2bd6' });
+        RG.text(ctx, 'REKOR ' + Math.max(sv.best || 0, runners[0].dist) + ' m', 940, 18, { size: 13, color: '#ffe94a', align: 'right' });
       } else {
-        players.forEach((p, i) => {
-          RG.text(ctx, '[' + p.label + '] ' + (p.alive ? p.dist + ' m' : 'ELENDİ'), 20 + i * 200, 30, { size: 14, align: 'left', color: p.alive ? p.color : '#555' });
+        runners.forEach((r, i) => {
+          const name = r.bot ? 'BOT ' + r.num : '[' + r.label + ']';
+          RG.text(ctx, name + ' ' + '★'.repeat(points[i]) + '☆'.repeat(WIN_SCORE - points[i]), 14 + i * 236, 18, { size: 13, align: 'left', color: r.alive ? r.color : '#555', shadow: false });
         });
       }
-      RG.text(ctx, 'HIZ ' + Math.round(speed / 10), 940, 510, { size: 11, color: '#8f87bd', align: 'right', shadow: false });
-      if (countdown > 0) {
-        RG.text(ctx, String(Math.ceil(countdown)), 480, 250, { size: 90, color: '#fff', glow: '#ff2bd6' });
-        RG.text(ctx, multi ? defs.map((d) => d.label).join(' / ') + ' tuşlarıyla yerçekimini çevir' : 'SPACE ile yerçekimini çevir', 480, 330, { size: 16, color: '#00f0ff' });
+      RG.text(ctx, 'HIZ ' + Math.round(speed / 10), 940, 528, { size: 11, color: 'rgba(255,255,255,.6)', align: 'right', shadow: false });
+      toasts.forEach((tt, i) => RG.text(ctx, tt.txt, 480, 70 + i * 22, { size: 14, color: tt.color }));
+
+      if (state === 'count') {
+        const n = Math.ceil(3 - stateT);
+        RG.text(ctx, n > 0 ? String(n) : 'KOŞ!', 480, 250, { size: 90, color: '#fff', glow: '#ff2bd6' });
+        const keys = M.humans.map((h) => h[1]).join(' / ');
+        RG.text(ctx, (solo ? 'SPACE' : keys) + ' ile yerçekimini çevir • sadece zemindeyken', 480, 330, { size: 15, color: '#00f0ff' });
+        if (!solo) RG.text(ctx, 'TUR ' + roundNo + ' • ' + WIN_SCORE + ' tur alan kazanır', 480, 360, { size: 13, color: '#ffe94a' });
       }
-      if (over && overT > 0.5) {
+      if (state === 'roundEnd') {
         ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 180, 960, 190);
-        if (multi) {
-          RG.text(ctx, winner ? '[' + winner.label + '] KAZANDI!' : 'BERABERE!', 480, 235, { size: 46, color: winner ? winner.color : '#fff', glow: winner ? winner.color : '#fff' });
-          RG.text(ctx, players.map((p) => p.label + ': ' + p.dist + 'm').join('   '), 480, 290, { size: 16, color: '#fff' });
+        if (champion) {
+          const nm = champion.bot ? 'BOT ' + champion.num : '[' + champion.label + ']';
+          RG.text(ctx, nm + ' ŞAMPİYON!', 480, 235, { size: 46, color: champion.color, glow: champion.color });
+          RG.text(ctx, points.map((p, i) => (runners[i].bot ? 'BOT ' + runners[i].num : runners[i].label) + ': ' + p).join('    '), 480, 290, { size: 16, color: '#fff' });
+          if (stateT > 1.5) RG.text(ctx, 'Space / Enter: Yeni maç', 480, 335, { size: 14, color: '#00f0ff' });
         } else {
-          RG.text(ctx, newRecord ? 'YENİ REKOR!' : 'DÜŞTÜN!', 480, 235, { size: 46, color: newRecord ? '#ffe94a' : '#ff2b4d', glow: newRecord ? '#ffe94a' : '#ff2b4d' });
-          RG.text(ctx, 'Mesafe: ' + players[0].dist + ' m    Rekor: ' + Math.max(sv.best || 0, players[0].dist) + ' m', 480, 290, { size: 18, color: '#fff' });
+          const w = roundWinner;
+          RG.text(ctx, w ? (w.bot ? 'BOT ' + w.num : '[' + w.label + ']') + ' TURU ALDI!' : 'BERABERE!', 480, 250, { size: 40, color: w ? w.color : '#fff', glow: w ? w.color : '#fff' });
+          RG.text(ctx, 'Sonraki tur hazırlanıyor...', 480, 300, { size: 14, color: '#ccc' });
         }
-        if (overT > 1.2) RG.text(ctx, 'Space / Enter: Tekrar koş', 480, 335, { size: 14, color: '#00f0ff' });
+      }
+      if (state === 'over') {
+        ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 180, 960, 190);
+        RG.text(ctx, newRecord ? 'YENİ REKOR!' : 'DÜŞTÜN!', 480, 235, { size: 46, color: newRecord ? '#ffe94a' : '#ff2b4d', glow: newRecord ? '#ffe94a' : '#ff2b4d' });
+        RG.text(ctx, 'Mesafe: ' + runners[0].dist + ' m    Rekor: ' + Math.max(sv.best || 0, runners[0].dist) + ' m', 480, 290, { size: 18, color: '#fff' });
+        if (stateT > 1.2) RG.text(ctx, 'Space / Enter: Tekrar koş', 480, 335, { size: 14, color: '#00f0ff' });
       }
     }
     return { update, draw };
@@ -266,11 +370,13 @@
   Portal.register('yercekimi-kosucusu', {
     controls: [['Space', '1P'], ['W / ↑', '2P'], ['Q P C M', '4P']],
     modes: [
-      { id: '1p', label: '1 Oyuncu', sub: 'Space • En uzağa koş' },
-      { id: '2p', label: '2 Oyuncu', sub: 'W ve ↑ • Son kalan kazanır' },
+      { id: '1p', label: 'Tek Kişi', sub: 'Space • En uzağa koş' },
+      { id: '1p3b', label: '1P + 3 Bot', sub: 'Botlara karşı yarış • 5 tur' },
+      { id: '2p', label: '2 Oyuncu', sub: 'W ve ↑ • Son kalan turu alır' },
+      { id: '2p2b', label: '2P + 2 Bot', sub: 'W ve ↑ + iki bot' },
       { id: '4p', label: '4 Oyuncu', sub: 'Q / P / C / M • Parti modu' },
     ],
-    stat(s) { return s.best ? 'Rekor: ' + s.best + ' m' : ''; },
+    stat(s) { return s.best ? 'Rekor: ' + s.best + ' m' + (s.botWins ? ' • Bot maçı ' + s.botWins : '') : ''; },
     cover, create,
   });
 })();
