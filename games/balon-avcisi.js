@@ -473,6 +473,14 @@
 
   Portal.register('balon-avcisi', {
     controls: [['A D', '1P hareket'], ['W', 'Zıpkın'], ['← →', '2P hareket'], ['↑', 'Zıpkın']],
+    touch: (mode) => String(mode).indexOf('2p') === 0 ? {
+      leftTitle: '1P', rightTitle: '2P', tap: false,
+      left: [[{ k: 'KeyW', l: 'ZIPKIN', c: '#00c8ff' }], [{ k: 'KeyA', l: '◀' }, { k: 'KeyD', l: '▶' }]],
+      right: [[{ k: 'ArrowUp', l: 'ZIPKIN', c: '#ff2bd6' }], [{ k: 'ArrowLeft', l: '◀' }, { k: 'ArrowRight', l: '▶' }]],
+    } : {
+      left: [[{ k: 'KeyA', l: '◀' }, { k: 'KeyD', l: '▶' }]],
+      right: [[{ k: 'KeyW', l: 'ZIPKIN', big: true, c: '#00c8ff' }]],
+    },
     modes(save) {
       const un = save.unlocked || {};
       const list = [

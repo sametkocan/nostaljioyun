@@ -92,8 +92,17 @@
     const m = { x: 480, y: 270, down: false, clicked: false, moved: false };
     const pos = (e) => { const r = cv.getBoundingClientRect(); m.x = (e.clientX - r.left) * SW / r.width; m.y = (e.clientY - r.top) * SH / r.height; };
     const mv = (e) => { pos(e); m.moved = true; };
-    const dn = (e) => { pos(e); if (e.button === 0) { m.down = true; m.clicked = true; } };
-    const up = () => { m.down = false; };
+    // Dokunmatikte: parmak basılıyken nişan alınır (sürükle), parmak kalkınca "tık" sayılır (ateş / seçim)
+    let touchDrag = false;
+    const dn = (e) => {
+      pos(e);
+      if (e.pointerType !== 'mouse') { touchDrag = true; m.down = true; m.moved = true; return; }
+      if (e.button === 0) { m.down = true; m.clicked = true; }
+    };
+    const up = (e) => {
+      if (touchDrag && e.pointerType !== 'mouse') { touchDrag = false; pos(e); m.clicked = true; }
+      m.down = false;
+    };
     cv.addEventListener('pointermove', mv); cv.addEventListener('pointerdown', dn); window.addEventListener('pointerup', up);
     m.destroy = () => { cv.removeEventListener('pointermove', mv); cv.removeEventListener('pointerdown', dn); window.removeEventListener('pointerup', up); };
     return m;
@@ -727,6 +736,8 @@
 
   Portal.register('korsan-topu', {
     controls: [['Fare', 'Nişan + ateş'], ['← →', 'Açı'], ['↑ ↓', 'Güç'], ['Space', 'Ateş'], ['1 2 3 / Q', 'Mühimmat']],
+    // Dokunmatik: parmağını sürükleyerek nişan al, bırakınca ateş eder (ek tuş gerekmez)
+    touch: { tap: false },
     modes(save) {
       const un = save.unlocked || 1, st = save.stars || [];
       const list = [{ id: '2p', label: '2 Oyuncu', sub: 'Aynı bilgisayarda sırayla atış' }];

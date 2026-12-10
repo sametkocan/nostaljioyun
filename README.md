@@ -21,6 +21,13 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 | Balon Avcısı (30 bölüm, 6 dünya, güçlendirmeler) | 1P / 2P | P1: A D + W zıpkın • P2: ← → + ↑ zıpkın |
 | Usta Parkurcu (16 park bölümü, 3 çarpma hakkı, yıldızlar) | 1P | ↑ gaz • ↓ fren / geri vites • ← → direksiyon • Space el freni |
 
+### Telefon / Tablet / PC
+
+Site telefon, tablet ve bilgisayar ekranına uyum sağlar. Dokunmatik cihazda oyunlarda ekran tuşları (yön pedi + aksiyon tuşları) otomatik çıkar;
+üst bardaki 🎮 düğmesiyle açılıp kapatılabilir. Her kartta cihaz kutucukları var (📱 Mobil, 📲 Tablet, 💻 PC).
+Telefonda oynanamayan oyunlar listede görünür ama 🔒 Kilitli olur (Ateş ve Su telefonda kilitli; iki kişi tek ekranda oynandığı için tablet/PC gerekir).
+2 kişilik modlarda tuşlar ekranın iki köşesine bölünür (sol 1P, sağ 2P).
+
 Her oyunda: **R** yeniden başlat, **Esc** duraklat. Üst barda Ana Menü / Yeniden Başlat / Mod / Ses düğmeleri var.
 Rekorlar ve açılan bölümler tarayıcının `localStorage`'ında saklanır ve ana ekrandaki kartlarda görünür.
 
@@ -60,8 +67,9 @@ games/_sablon.js    Yeni oyun için başlangıç şablonu (listede olmadığı i
 1. `games/_sablon.js` dosyasını kopyala → `games/yeni-oyun.js`. İçindeki `Portal.register('sablon', …)` kimliğini `'yeni-oyun'` yap.
 2. `games/registry.js` listesine bir satır ekle:
    ```js
-   { id: 'yeni-oyun', title: 'Yeni Oyun', desc: 'Kısa açıklama', tags: ['Aksiyon'], players: '1P', color: '#00f0ff' },
+   { id: 'yeni-oyun', title: 'Yeni Oyun', desc: 'Kısa açıklama', tags: ['Aksiyon'], players: '1P', devices: 'mobil-pc', color: '#00f0ff' },
    ```
+   `devices`: `'mobil-pc'`, `'tablet-pc'`, `'mobil'` veya `'pc'` (PC olanlar telefonda kilitli görünür).
 
 Bu kadar. Kart, kapak, kategori filtresi, üst bar, ses, rekor kaydı ve duraklatma otomatik gelir.
 
@@ -71,6 +79,11 @@ Bu kadar. Kart, kapak, kategori filtresi, üst bar, ses, rekor kaydı ve durakla
 Portal.register('id', {
   controls: [['WASD', 'Hareket'], ['Space', 'Ateş']],   // üst barda görünür
   modes: [{ id: '1p', label: '1 Oyuncu', sub: 'Bota karşı' }],  // opsiyonel; fonksiyon da olabilir (kilitli bölümler için)
+  touch: (mode) => ({            // opsiyonel: dokunmatik ekran tuşları (klavye kodlarını basar)
+    left: [[{ dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
+    right: [[{ k: 'Space', l: 'ATEŞ', big: true, c: '#ff3b3b' }]],
+    // tap: 'Enter'  -> oyun alanına dokununca basılan tuş (false = kapalı)
+  }),
   cover(ctx, w, h, t) { /* kart kapağını çiz (t: hover animasyon zamanı) */ },
   stat(save) { return save.best ? 'Rekor: ' + save.best : ''; },
   create(host) {

@@ -1008,6 +1008,13 @@
 
   Portal.register('elektrik-adam', {
     controls: [['← →', 'Hareket'], ['↑', 'Zıpla x2'], ['↓', 'Blok'], ['A', 'Yumruk'], ['S', 'Tekme'], ['D', 'Elektrik'], ['F', 'Zaman'], ['Shift', 'Atıl']],
+    touch: () => ({
+      left: [[{ dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
+      right: [
+        [{ k: 'KeyF', l: 'ZAMAN', c: '#b98cff' }, { k: 'ShiftLeft', l: 'ATIL', c: '#ffe94a' }],
+        [{ k: 'KeyA', l: 'YUMRUK', c: '#00f0ff' }, { k: 'KeyS', l: 'TEKME', c: '#39ff88' }, { k: 'KeyD', l: 'ŞOK', c: '#ff2bd6' }],
+      ],
+    }),
     modes: [
       { id: 'dalga', label: 'Dalga Modu', sub: '7 düşman türü + boss dalgaları' },
       { id: 'antrenman', label: 'Antrenman', sub: 'Hareket listesi • kukla rakipler' },

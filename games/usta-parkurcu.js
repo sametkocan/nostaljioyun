@@ -477,6 +477,10 @@
 
   Portal.register('usta-parkurcu', {
     controls: [['↑ / W', 'Gaz'], ['↓ / S', 'Fren / Geri'], ['← → / A D', 'Direksiyon'], ['Space', 'El freni']],
+    touch: () => ({
+      left: [[{ k: 'ArrowLeft', l: '◀', big: true }, { k: 'ArrowRight', l: '▶', big: true }]],
+      right: [[{ k: 'Space', l: 'EL FRENİ', c: '#ffe94a' }], [{ k: 'ArrowDown', l: 'FREN', big: true, c: '#ff3b3b' }, { k: 'ArrowUp', l: 'GAZ', big: true, c: '#39ff88' }]],
+    }),
     modes(save) {
       const un = save.unlocked || 1, st = save.stars || [], tm = save.times || {};
       return LEVELS.map((L, i) => {

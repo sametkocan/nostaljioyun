@@ -361,6 +361,14 @@
 
   Portal.register('kafa-topu', {
     controls: [['A D', 'Hareket'], ['W', 'Zıpla'], ['Space', 'Şut'], ['← → ↑', '2P'], ['Enter', '2P şut']],
+    touch: (mode) => mode === '2p' ? {
+      leftTitle: '1P', rightTitle: '2P', tap: false,
+      left: [[{ k: 'KeyW', l: 'ZIPLA', c: '#00c8ff' }, { k: 'Space', l: 'ŞUT', c: '#ffe94a' }], [{ k: 'KeyA', l: '◀' }, { k: 'KeyD', l: '▶' }]],
+      right: [[{ k: 'Enter', l: 'ŞUT', c: '#ffe94a' }, { k: 'ArrowUp', l: 'ZIPLA', c: '#ff5a5a' }], [{ k: 'ArrowLeft', l: '◀' }, { k: 'ArrowRight', l: '▶' }]],
+    } : {
+      left: [[{ k: 'KeyA', l: '◀' }, { k: 'KeyD', l: '▶' }]],
+      right: [[{ k: 'Space', l: 'ŞUT', big: true, c: '#ffe94a' }, { k: 'KeyW', l: 'ZIPLA', big: true, c: '#00c8ff' }]],
+    },
     modes: [
       { id: '1p', label: '1 Oyuncu', sub: 'Bota karşı maç' },
       { id: '2p', label: '2 Oyuncu', sub: 'Aynı klavyede derbi' },

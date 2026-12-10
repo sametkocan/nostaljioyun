@@ -737,6 +737,8 @@
 
   Portal.register('kule-savunma', {
     controls: [['Fare', 'Kur / Yükselt / Sat'], ['1 2 3', 'Kule'], ['U / S', 'Yükselt / Sat'], ['Space', 'Dalga'], ['F', 'Hız'], ['M', 'Meteor']],
+    // Dokunmatik: tüm düğmeler oyun alanında; dokunmak tıklamakla aynı (ek tuş gerekmez)
+    touch: { tap: false },
     modes(save) {
       const un = save.unlocked || 1, st = save.stars || {};
       const list = [];

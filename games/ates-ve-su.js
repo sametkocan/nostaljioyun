@@ -589,6 +589,12 @@
 
   Portal.register('ates-ve-su', {
     controls: [['WASD', 'Ateş'], ['← ↑ →', 'Su'], ['Kaldıraç', 'Üzerinden yürüyerek çevir']],
+    // Dokunmatik: iki kişi tek ekranda (sol köşe Ateş, sağ köşe Su)
+    touch: () => ({
+      leftTitle: '🔥 ATEŞ', rightTitle: 'SU 💧',
+      left: [[{ k: 'KeyW', l: '▲', c: '#ff6a1f' }], [{ k: 'KeyA', l: '◀', c: '#ff6a1f' }, { k: 'KeyD', l: '▶', c: '#ff6a1f' }]],
+      right: [[{ k: 'ArrowUp', l: '▲', c: '#3ab8ff' }], [{ k: 'ArrowLeft', l: '◀', c: '#3ab8ff' }, { k: 'ArrowRight', l: '▶', c: '#3ab8ff' }]],
+    }),
     modes(save) {
       const un = save.unlocked || 1, best = save.best || {};
       return LEVELS.map((l, i) => ({

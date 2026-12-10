@@ -510,6 +510,19 @@
 
   Portal.register('yercekimi-kosucusu', {
     controls: [['Space', '1P'], ['W / ↑', '2P'], ['Q P C M', '4P']],
+    touch: (mode) => {
+      if (mode === '2p' || mode === '2p2b') return {
+        leftTitle: '1P', rightTitle: '2P',
+        left: [[{ k: 'KeyW', l: 'ÇEVİR', big: true, c: '#ff2bd6' }]],
+        right: [[{ k: 'ArrowUp', l: 'ÇEVİR', big: true, c: '#00f0ff' }]],
+      };
+      if (mode === '4p') return {
+        left: [[{ k: 'KeyQ', l: '1P', big: true, c: '#ff2bd6' }], [{ k: 'KeyC', l: '3P', big: true, c: '#39ff88' }]],
+        right: [[{ k: 'KeyP', l: '2P', big: true, c: '#00f0ff' }], [{ k: 'KeyM', l: '4P', big: true, c: '#ffe94a' }]],
+      };
+      // tek kişi: ekranın herhangi bir yerine dokunmak da yerçekimini çevirir
+      return { tap: 'Space', right: [[{ k: 'Space', l: 'ÇEVİR', big: true, c: '#ff2bd6' }]] };
+    },
     modes: [
       { id: '1p', label: 'Tek Kişi', sub: 'Space • her koşuda farklı harita' },
       { id: '2p', label: '2 Oyuncu', sub: 'W ve ↑ • botsuz, 5 tur' },

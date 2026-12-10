@@ -41,6 +41,11 @@
 
   Portal.register('sablon', {
     controls: [['Oklar', 'Hareket'], ['Space', 'Puan']],
+    // Telefon / tablet için ekran tuşları
+    touch: () => ({
+      left: [[{ dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
+      right: [[{ k: 'Space', l: 'PUAN', big: true }]],
+    }),
     // modes: [{ id: '1p', label: '1 Oyuncu' }, { id: '2p', label: '2 Oyuncu' }],
     stat(save) { return save.best ? 'Rekor: ' + save.best : ''; },
     cover, create,

@@ -524,6 +524,14 @@
 
   Portal.register('labirent-tank', {
     controls: [['WASD', 'Sür'], ['Space', 'Ateş'], ['Oklar', '2P sür'], ['Enter', '2P ateş']],
+    touch: (mode) => mode === '2p' ? {
+      leftTitle: '1P', rightTitle: '2P', tap: false,
+      left: [[{ dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }, { k: 'Space', l: 'ATEŞ', c: '#39ff88' }]],
+      right: [[{ k: 'Enter', l: 'ATEŞ', c: '#ff2bd6' }, { dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
+    } : {
+      left: [[{ dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }]],
+      right: [[{ k: 'Space', l: 'ATEŞ', big: true, c: '#39ff88' }]],
+    },
     modes: [
       { id: '1p', label: '1 Oyuncu', sub: 'Akıllı bota karşı' },
       { id: '2p', label: '2 Oyuncu', sub: 'Aynı klavyede kapışma' },

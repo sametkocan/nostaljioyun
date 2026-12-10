@@ -4,6 +4,8 @@
    Yeni oyun eklemek için:
      1) games/<id>.js dosyasını oluştur (şablon: games/_sablon.js)
      2) Aşağıdaki listeye bir satır ekle.
+   devices (cihaz etiketi): 'mobil-pc' (telefon+tablet+PC), 'tablet-pc', 'mobil', 'pc'
+     Dokunmatik tuşları games/<id>.js içindeki touch(mode) tanımlar (bkz. app.js).
    Kategori etiketleri: '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Beceri', 'Spor'
    (Yeni kategori gerekirse app.js -> CATEGORIES dizisine ekle.)
    Portal 20 oyuna kadar büyüyecek şekilde tasarlandı.
@@ -15,6 +17,7 @@ Portal.list([
     desc: 'İki kişilik co-op bulmaca platform, 10 bölüm. Ateş lavdan, Su sudan geçer; yeşil zehirden ikisi de kaçar.',
     tags: ['2 Kişilik', 'Aksiyon'],
     players: '2P',
+    devices: 'tablet-pc',
     color: '#ff6a1f',
   },
   {
@@ -23,6 +26,7 @@ Portal.list([
     desc: 'Seken mermiler, lazer, saçma ve güdümlü füzeler. Bota karşı veya aynı klavyede 2 kişi.',
     tags: ['2 Kişilik', 'Aksiyon'],
     players: '1P / 2P',
+    devices: 'mobil-pc',
     color: '#39ff88',
   },
   {
@@ -31,6 +35,7 @@ Portal.list([
     desc: 'Neon çöp adam arena dövüşü. 7 düşman türü, boss, zincir kombolar, kontra, atılma ve zaman bükme.',
     tags: ['Aksiyon', 'Refleks'],
     players: '1P',
+    devices: 'mobil-pc',
     color: '#00f0ff',
   },
   {
@@ -39,6 +44,7 @@ Portal.list([
     desc: 'Tek tuşla yerçekimini çevir, dönen testerelerden kaç, bitiş çizgisine ilk sen var. Her tur farklı harita; 2 veya 4 kişi, botlu ya da botsuz.',
     tags: ['Refleks', '2 Kişilik'],
     players: '1P / 2P / 4P',
+    devices: 'mobil-pc',
     color: '#ff2bd6',
   },
   {
@@ -47,6 +53,7 @@ Portal.list([
     desc: '60 saniyelik kafa futbolu. Falso, direk fiziği ve altın gol. Bota karşı veya 2 kişi.',
     tags: ['Spor', '2 Kişilik'],
     players: '1P / 2P',
+    devices: 'mobil-pc',
     color: '#ffe94a',
   },
   {
@@ -55,6 +62,7 @@ Portal.list([
     desc: 'Üstten görünüm hayatta kalma. Sonsuz dalga, 4 bölge, kayıt noktaları, 6 silah, varil tuzakları ve x10 kombo. Tek başına ya da aynı klavyede 2 kişi.',
     tags: ['Aksiyon', '2 Kişilik'],
     players: '1P / 2P',
+    devices: 'mobil-pc',
     color: '#ff3b3b',
   },
   {
@@ -63,6 +71,7 @@ Portal.list([
     desc: 'Sıra tabanlı top atışı. Rüzgarı hesapla, ahşap ve taş kaleleri yık, korsanları suya düşür. 15 bölümlük kampanya veya 2 kişi.',
     tags: ['Strateji', '2 Kişilik'],
     players: '1P / 2P',
+    devices: 'mobil-pc',
     color: '#ff8a1f',
   },
   {
@@ -71,6 +80,7 @@ Portal.list([
     desc: 'Okçu, Topçu ve Büyücü kulelerini kur, yükselt, kaleyi koru. 4 harita x 10 dalga, 7 düşman türü, meteor büyüsü ve Zor mod.',
     tags: ['Strateji'],
     players: '1P',
+    devices: 'mobil-pc',
     color: '#39ff88',
   },
   {
@@ -79,6 +89,7 @@ Portal.list([
     desc: 'Zıplayan dev balonları zıpkınla ikiye böl, hepsini patlat. 30 bölüm, 6 dünya, kırılan platformlar ve güçlendirmeler. 1 veya 2 kişi.',
     tags: ['Refleks', '2 Kişilik'],
     players: '1P / 2P',
+    devices: 'mobil-pc',
     color: '#ff5ae0',
   },
   {
@@ -87,6 +98,7 @@ Portal.list([
     desc: 'Gerçekçi direksiyon ve geri vitesle aracı sarı alana doğru yönde park et. Dar sokaklar, dubalar, paralel ve garaj park. 16 bölüm, 3 çarpma hakkı.',
     tags: ['Beceri'],
     players: '1P',
+    devices: 'mobil-pc',
     color: '#00c8ff',
   },
 ]);

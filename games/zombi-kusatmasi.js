@@ -1222,6 +1222,14 @@
 
   Portal.register('zombi-kusatmasi', {
     controls: [['WASD', '1P hareket'], ['Space', 'Ateş'], ['Q', 'Silah'], ['Oklar', '2P hareket'], ['Enter', 'Ateş'], ['Sağ Shift', 'Silah']],
+    touch: (mode) => String(mode).indexOf('2p') === 0 ? {
+      leftTitle: '1P', rightTitle: '2P', tap: false,
+      left: [[{ dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }, { col: [{ k: 'KeyQ', l: 'SİLAH', c: '#ffe94a' }, { k: 'Space', l: 'ATEŞ', c: '#ff3b3b' }] }]],
+      right: [[{ col: [{ k: 'ShiftRight', l: 'SİLAH', c: '#ffe94a' }, { k: 'Enter', l: 'ATEŞ', c: '#ff3b3b' }] }, { dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
+    } : {
+      left: [[{ dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }]],
+      right: [[{ k: 'KeyQ', l: 'SİLAH', c: '#ffe94a' }], [{ k: 'Space', l: 'ATEŞ', big: true, c: '#ff3b3b' }]],
+    },
     modes(save) {
       const list = [
         { id: '1p', label: '1 Oyuncu', sub: 'Tek başına hayatta kal' },

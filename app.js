@@ -12,8 +12,19 @@
        modes: [{id, label, sub}] | function(save) => [...],   // opsiyonel
        cover(ctx, w, h, t) { ... },               // kart kapağını çizer
        stat(save) { return 'Rekor: 120'; },        // kartta gösterilen bilgi
-       create(host) { return { update(dt), draw(ctx), destroy() } }
+       create(host) { return { update(dt), draw(ctx), destroy() } },
+       touch(mode) { return { left, right, tap } }  // opsiyonel: dokunmatik tuşlar
      });
+
+   DOKUNMATİK TUŞLAR (telefon / tablet):
+     touch fonksiyonu seçilen moda göre ekrandaki tuşları tarif eder.
+     Tuşlar normal klavye kodlarını basar; oyunun ayrıca bir şey yapmasına gerek yok.
+       left / right : satır dizisi (alttaki satır en sonda). Her satır öğe dizisidir:
+         { k: 'Space', l: 'ATEŞ', big: true, c: '#ff3b3b' }   -> tuş (k dizi de olabilir)
+         { dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }          -> yön pedi (yukarı, aşağı, sol, sağ)
+         { col: [öğe, öğe] }                                -> alt alta öğeler
+       leftTitle / rightTitle : köşe başlığı (2 kişilik modlarda "1P" gibi)
+       tap : ekrana (oyun alanına) dokununca basılacak tuş. Varsayılan 'Enter'; false = kapalı.
 
    host nesnesi:
      host.W, host.H (960x540), host.ctx, host.mode
@@ -193,10 +204,19 @@
   const keys = { down: new Set(), hit: new Set() };
   const BLOCK = new Set(['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'Enter', 'Tab']);
 
+  /* ---------------- Cihaz etiketleri ---------------- */
+  // Kartlardaki mini cihaz kutucukları
+  const DEVICES = {
+    'mobil-pc': { chips: [['📱 Mobil', 'mob'], ['💻 PC', 'pc']], tip: 'Telefon, tablet ve bilgisayarda oynanır' },
+    'tablet-pc': { chips: [['📲 Tablet', 'tab'], ['💻 PC', 'pc']], tip: 'Bilgisayarda veya tablette (iki kişi tek ekranda) oynanır' },
+    'mobil': { chips: [['📱 Mobil', 'mob']], tip: 'Dokunmatik ekran için' },
+    'pc': { chips: [['💻 PC', 'pc']], tip: 'Klavye / fare gerekir' },
+  };
+
   /* ---------------- Portal ---------------- */
   const Portal = (window.Portal = {
     entries: [], impls: {}, current: null,
-    CATEGORIES: ['Tümü', '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Beceri', 'Spor'],
+    CATEGORIES: ['Tümü', '📱 Mobil', '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Beceri', 'Spor'],
 
     /** registry.js bu fonksiyonla oyun listesini verir */
     list(entries) { this.entries = entries; },
@@ -220,10 +240,12 @@
       }
       this.bindStage();
       window.addEventListener('pointerdown', () => Sound.init(), { once: false });
+      window.addEventListener('touchend', () => Sound.init(), { passive: true });
+      this.bindTouch();
       window.addEventListener('keydown', (ev) => this.onKey(ev, true));
       window.addEventListener('keyup', (ev) => this.onKey(ev, false));
       window.addEventListener('blur', () => { keys.down.clear(); if (this.current) this.setPaused(true); });
-      window.addEventListener('resize', () => this.fit());
+      window.addEventListener('resize', () => { this.fit(); this.paintLocks(); });
       window.addEventListener('popstate', () => { if (this.current && location.hash.indexOf('#oyun=') !== 0) this.close(true); });
       // URL'de #oyun=id varsa doğrudan aç (paylaşılabilir link)
       const m = location.hash.match(/^#oyun=([\w-]+)/);
@@ -255,7 +277,8 @@
       let shown = 0;
       document.querySelectorAll('.card[data-id]').forEach((card) => {
         const e = this.entries.find((x) => x.id === card.dataset.id);
-        const okCat = this.filter === 'Tümü' || e.tags.indexOf(this.filter) >= 0;
+        const okCat = this.filter === 'Tümü' || e.tags.indexOf(this.filter) >= 0 ||
+          (this.filter === '📱 Mobil' && /mobil|tablet/.test(e.devices || ''));
         const okQ = !this.query || (e.title + ' ' + e.desc).toLocaleLowerCase('tr').indexOf(this.query) >= 0;
         card.hidden = !(okCat && okQ);
         if (!card.hidden) shown++;
@@ -272,17 +295,21 @@
         card.tabIndex = 0;
         card.style.setProperty('--accent', e.color || '#00f0ff');
         const two = /2P|4P/.test(e.players);
+        const dev = DEVICES[e.devices] || DEVICES.pc;
         card.innerHTML =
           '<canvas width="320" height="200"></canvas>' +
           '<span class="badge' + (two ? ' two' : '') + '">' + e.players + '</span>' +
+
           '<span class="play">OYNA ▶</span>' +
-          '<div class="info"><h3></h3><div class="tags"></div><div class="stat none">Yükleniyor...</div></div>';
+          '<div class="info"><h3></h3><div class="devs" title="' + dev.tip + '">' +
+          dev.chips.map((c) => '<span class="dchip d-' + c[1] + '">' + c[0] + '</span>').join('') +
+          '<span class="dchip d-lock">🔒 Kilitli</span></div><div class="tags"></div><div class="stat none">Yükleniyor...</div></div>';
         card.querySelector('h3').textContent = e.title;
         card.title = e.desc;
         const tags = card.querySelector('.tags');
         for (const t of e.tags) { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tags.appendChild(s); }
-        card.onclick = () => this.open(e.id);
-        card.onkeydown = (ev) => { if (ev.key === 'Enter') this.open(e.id); };
+        card.onclick = () => this.tryOpen(e.id, card);
+        card.onkeydown = (ev) => { if (ev.key === 'Enter') this.tryOpen(e.id, card); };
         // hover'da kapak animasyonu
         let raf = 0;
         card.onmouseenter = () => {
@@ -305,7 +332,43 @@
         RG.text(cx, '?', 160, 100, { size: 80, color: '#3a2c74' });
         grid.appendChild(c);
       }
+      this.paintLocks();
       this.applyFilter();
+    },
+    /** Bu cihazda oynanamayan oyun (ör. dokunmatik telefonda PC oyunu) -> kilitli */
+    deviceLock(e) {
+      if (!this.touchOn()) return null;
+      const d = e.devices || 'pc';
+      const phone = Math.min(window.innerWidth, window.innerHeight) < 600;
+      if (d === 'pc') return 'Girmek için bilgisayardan bağlanmanız gerekir 💻';
+      if (d === 'tablet-pc' && phone) return 'Girmek için tablet veya bilgisayardan bağlanmanız gerekir';
+      return null;
+    },
+    paintLocks() {
+      document.querySelectorAll('.card[data-id]').forEach((card) => {
+        const e = this.entries.find((x) => x.id === card.dataset.id);
+        const msg = this.deviceLock(e);
+        card.classList.toggle('locked', !!msg);
+        let lk = card.querySelector('.lock');
+        if (msg && !lk) {
+          lk = document.createElement('div');
+          lk.className = 'lock';
+          lk.innerHTML = '<b>🔒</b><span></span>';
+          card.appendChild(lk);
+        }
+        if (lk) { lk.hidden = !msg; lk.querySelector('span').textContent = msg || ''; }
+      });
+    },
+    tryOpen(id, card) {
+      const e = this.entries.find((x) => x.id === id);
+      if (this.deviceLock(e)) {
+        card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+        card.classList.add('show-lock');
+        clearTimeout(card._lt);
+        card._lt = setTimeout(() => card.classList.remove('show-lock'), 2200);
+        return;
+      }
+      this.open(id);
     },
     drawCover(card, id, t) {
       const cv = card.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -334,14 +397,209 @@
       document.getElementById('btn-restart').onclick = (ev) => { ev.currentTarget.blur(); this.restart(); };
       document.getElementById('btn-mode').onclick = (ev) => { ev.currentTarget.blur(); this.showModes(); };
       const snd = document.getElementById('btn-sound');
-      const paint = () => { snd.textContent = Sound.muted ? '🔇 Ses Kapalı' : '🔊 Ses Açık'; snd.classList.toggle('off', Sound.muted); };
+      const paint = () => {
+        snd.innerHTML = Sound.muted ? '<span class="ic">🔇</span><span class="lbl"> Ses Kapalı</span>' : '<span class="ic">🔊</span><span class="lbl"> Ses Açık</span>';
+        snd.classList.toggle('off', Sound.muted);
+      };
       snd.onclick = (ev) => { ev.currentTarget.blur(); Sound.init(); Sound.setMuted(!Sound.muted); paint(); };
       paint();
+      document.getElementById('btn-pause').onclick = (ev) => {
+        ev.currentTarget.blur();
+        if (this.current && this.current.inst) this.setPaused(!this.current.paused);
+      };
+      const tbtn = document.getElementById('btn-touch');
+      tbtn.onclick = (ev) => {
+        ev.currentTarget.blur();
+        localStorage.setItem('retroarcade.touch', this.touchOn() ? '0' : '1');
+        this.applyTouch();
+      };
+      const full = document.getElementById('btn-full');
+      const de = document.documentElement;
+      const canFull = !!(de.requestFullscreen || de.webkitRequestFullscreen);
+      full.hidden = !canFull;
+      full.onclick = (ev) => {
+        ev.currentTarget.blur();
+        const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (fsEl) { (document.exitFullscreen || document.webkitExitFullscreen).call(document); return; }
+        const req = de.requestFullscreen ? de.requestFullscreen({ navigationUI: 'hide' }) : de.webkitRequestFullscreen();
+        // telefonda yan çevirmeyi dene (desteklenmezse sessizce geç)
+        Promise.resolve(req).then(() => {
+          if (screen.orientation && screen.orientation.lock && this.touchOn()) screen.orientation.lock('landscape').catch(() => {});
+        }).catch(() => {});
+      };
+      document.addEventListener('fullscreenchange', () => this.fit());
+      // oyun alanına dokununca (ör. "Space / Enter: devam" ekranları) tanımlı tuşu bas
+      this.canvas.addEventListener('pointerdown', (ev) => {
+        if (ev.pointerType === 'mouse') return;
+        const cur = this.current;
+        if (cur && cur.inst && !cur.paused && cur.tap) keys.hit.add(cur.tap);
+      });
+      this.applyTouch();
+    },
+
+    /* ---------- Dokunmatik tuşlar ---------- */
+    touchSeen: false,
+    tPtr: new Map(),      // pointerId -> { dpad: el|null, codes: Set }
+    tActive: new Set(),   // şu an dokunmatikten basılı tutulan kodlar
+    touchOn() {
+      const p = localStorage.getItem('retroarcade.touch');
+      return p === '1' || (p !== '0' && this.touchSeen);
+    },
+    applyTouch() {
+      const on = this.touchOn();
+      document.body.classList.toggle('touch-ui', on);
+      document.body.classList.toggle('can-touch', on || this.touchSeen || navigator.maxTouchPoints > 0);
+      const b = document.getElementById('btn-touch');
+      b.innerHTML = '<span class="ic">🎮</span><span class="lbl"> Tuşlar ' + (on ? 'Açık' : 'Kapalı') + '</span>';
+      b.classList.toggle('off', !on);
+      if (!on) this.touchRelease();
+      this.paintLocks();
+      this.fit();
+    },
+    bindTouch() {
+      const mq = window.matchMedia && window.matchMedia('(pointer: coarse)');
+      const fine = window.matchMedia && window.matchMedia('(any-pointer: fine)').matches;
+      this.touchSeen = !!(mq && mq.matches) || (navigator.maxTouchPoints > 0 && !fine);
+      window.addEventListener('touchstart', () => {
+        if (!this.touchSeen) { this.touchSeen = true; this.applyTouch(); }
+      }, { passive: true });
+      const layer = document.getElementById('touch');
+      const end = (ev) => { if (this.tPtr.delete(ev.pointerId)) this.touchSync(); };
+      layer.addEventListener('pointerdown', (ev) => {
+        const el = ev.target.closest('.tc-btn, .tc-dpad');
+        if (!el) return;
+        ev.preventDefault();
+        Sound.init();
+        try { el.setPointerCapture(ev.pointerId); } catch (e) { /* eski tarayıcı */ }
+        this.tPtr.set(ev.pointerId, { dpad: el.classList.contains('tc-dpad') ? el : null, codes: new Set() });
+        this.touchPoint(ev);
+      });
+      layer.addEventListener('pointermove', (ev) => { if (this.tPtr.has(ev.pointerId)) this.touchPoint(ev); });
+      layer.addEventListener('pointerup', end);
+      layer.addEventListener('pointercancel', end);
+      layer.addEventListener('lostpointercapture', end);
+      layer.addEventListener('contextmenu', (ev) => ev.preventDefault());
+      this.applyTouch();
+    },
+    touchPoint(ev) {
+      const st = this.tPtr.get(ev.pointerId);
+      const codes = new Set();
+      if (st.dpad) {
+        // yön pedi: parmak pedin dışına kaysa da merkeze göre yön hesaplanır (8 yön)
+        const r = st.dpad.getBoundingClientRect();
+        const dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
+        const len = Math.hypot(dx, dy);
+        if (len > r.width * 0.12) {
+          const ax = dx / len, ay = dy / len, k = st.dpad.dataset.dpad.split(',');
+          if (ay < -0.38) codes.add(k[0]);
+          if (ay > 0.38) codes.add(k[1]);
+          if (ax < -0.38) codes.add(k[2]);
+          if (ax > 0.38) codes.add(k[3]);
+        }
+      } else {
+        // tuşlar arasında parmağı kaydırmak serbest (ör. ◀ ▶ arası)
+        const el = document.elementFromPoint(ev.clientX, ev.clientY);
+        const b = el && el.closest('#touch .tc-btn');
+        if (b) b.dataset.k.split(',').forEach((c) => codes.add(c));
+      }
+      st.codes = codes;
+      this.touchSync();
+    },
+    touchSync() {
+      const all = new Set();
+      for (const st of this.tPtr.values()) st.codes.forEach((c) => all.add(c));
+      let pressed = false;
+      for (const c of all) {
+        if (!this.tActive.has(c)) {
+          if (!keys.down.has(c)) keys.hit.add(c);
+          keys.down.add(c);
+          pressed = true;
+        }
+      }
+      for (const c of this.tActive) if (!all.has(c)) keys.down.delete(c);
+      this.tActive = all;
+      if (pressed && navigator.vibrate) { try { navigator.vibrate(8); } catch (e) { /* yok */ } }
+      document.querySelectorAll('#touch [data-k]').forEach((el) => {
+        el.classList.toggle('on', el.dataset.k.split(',').some((c) => all.has(c)));
+      });
+    },
+    touchRelease() {
+      for (const c of this.tActive) keys.down.delete(c);
+      this.tPtr.clear();
+      this.tActive = new Set();
+      document.querySelectorAll('#touch .on').forEach((el) => el.classList.remove('on'));
+    },
+    buildTouch() {
+      const cur = this.current, layer = document.getElementById('touch');
+      this.touchRelease();
+      layer.innerHTML = '';
+      if (!cur) return;
+      const t = cur.impl.touch;
+      const spec = (typeof t === 'function' ? t(cur.mode) : t) || {};
+      cur.tap = spec.tap === undefined ? 'Enter' : spec.tap;
+      const item = (it) => {
+        if (it.col) {
+          const d = document.createElement('div');
+          d.className = 'tc-col';
+          it.col.forEach((x) => d.appendChild(item(x)));
+          return d;
+        }
+        if (it.dpad) {
+          const d = document.createElement('div');
+          d.className = 'tc-dpad';
+          d.dataset.dpad = it.dpad.join(',');
+          const arrows = ['▲', '▼', '◀', '▶'], pos = ['u', 'd', 'l', 'r'];
+          it.dpad.forEach((code, i) => {
+            const a = document.createElement('span');
+            a.className = 'tc-arm tc-' + pos[i];
+            a.dataset.k = code;
+            a.textContent = arrows[i];
+            d.appendChild(a);
+          });
+          return d;
+        }
+        const b = document.createElement('div');
+        b.className = 'tc-btn' + (it.big ? ' big' : '') + (it.l && it.l.length > 2 ? ' word' : '');
+        b.dataset.k = [].concat(it.k).join(',');
+        b.textContent = it.l;
+        if (it.c) b.style.setProperty('--c', it.c);
+        return b;
+      };
+      let count = 0;
+      for (const side of ['left', 'right']) {
+        const box = document.createElement('div');
+        box.className = 'tc-side tc-' + side;
+        const title = spec[side + 'Title'];
+        if (title) {
+          const h = document.createElement('div');
+          h.className = 'tc-title';
+          h.textContent = title;
+          box.appendChild(h);
+        }
+        for (const row of spec[side] || []) {
+          const r = document.createElement('div');
+          r.className = 'tc-row';
+          row.forEach((it) => { r.appendChild(item(it)); count++; });
+          box.appendChild(r);
+        }
+        layer.appendChild(box);
+      }
+      layer.classList.toggle('empty', count === 0);
+      this.fit();
     },
     fit() {
       if (!this.current) return;
       const wrap = document.getElementById('stage-wrap');
-      const s = Math.min((wrap.clientWidth - 16) / 960, (wrap.clientHeight - 16) / 540);
+      const touch = document.body.classList.contains('touch-ui');
+      const pad = touch ? 4 : 16;
+      const w = wrap.clientWidth - pad;
+      let h = wrap.clientHeight - pad;
+      // dikey telefonda oyun üstte, tuşlar altta
+      const portrait = touch && h > w;
+      wrap.classList.toggle('portrait', portrait);
+      const hasCtrls = !document.getElementById('touch').classList.contains('empty');
+      if (portrait && hasCtrls) h -= document.getElementById('touch').offsetHeight + 10;
+      const s = Math.max(0.1, Math.min(w / 960, h / 540));
       this.canvas.style.width = Math.floor(960 * s) + 'px';
       this.canvas.style.height = Math.floor(540 * s) + 'px';
     },
@@ -366,6 +624,7 @@
         ctr.appendChild(span);
       }
       document.getElementById('btn-mode').hidden = !impl.modes;
+      this.buildTouch();
       this.fit();
       if (impl.modes) this.showModes(); else this.start(null);
       this.loop();
@@ -406,6 +665,7 @@
       cur.mode = mode;
       cur.paused = false;
       keys.down.clear(); keys.hit.clear();
+      this.buildTouch();
       const id = cur.id, self = this;
       const host = {
         W: 960, H: 540, ctx: this.ctx, canvas: this.canvas, mode,
@@ -432,7 +692,8 @@
       const ov = document.getElementById('overlay');
       if (p) {
         ov.hidden = false;
-        ov.innerHTML = '<h2>DURAKLATILDI</h2><p>Devam etmek için Esc veya tıkla</p>';
+        ov.innerHTML = '<h2>DURAKLATILDI</h2><p>Devam etmek için Esc veya ekrana dokun / tıkla</p>';
+        this.touchRelease();
         ov.onclick = () => this.setPaused(false);
       } else { ov.hidden = true; ov.onclick = null; }
     },
@@ -444,6 +705,8 @@
       this.current = null;
       document.getElementById('overlay').hidden = true;
       document.getElementById('overlay').onclick = null;
+      this.touchRelease();
+      document.getElementById('touch').innerHTML = '';
       document.getElementById('stage').hidden = true;
       document.getElementById('home').hidden = false;
       if (!fromPop) history.pushState(null, '', location.pathname + location.search);
