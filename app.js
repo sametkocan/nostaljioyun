@@ -216,7 +216,7 @@
   /* ---------------- Portal ---------------- */
   const Portal = (window.Portal = {
     entries: [], impls: {}, current: null,
-    CATEGORIES: ['Tümü', '📱 Mobil', '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Beceri', 'Spor'],
+    CATEGORIES: ['Tümü', '📱 Mobil', '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Zeka', 'Beceri', 'Spor'],
 
     /** registry.js bu fonksiyonla oyun listesini verir */
     list(entries) { this.entries = entries; },

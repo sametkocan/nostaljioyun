@@ -657,11 +657,15 @@
 
   Portal.register('astro-kacis', {
     controls: [['Space / Tık (basılı)', 'Yüksel'], ['Bırak', 'Düş']],
-    touch: () => ({
+    touch: (mode) => mode === 'dukkan' ? {
       tap: false,
-      left: [],
+      left: [[{ k: 'ArrowUp', l: '▲' }], [{ k: 'ArrowDown', l: '▼' }]],
+      right: [[{ k: 'Space', l: 'AL', big: true, c: '#ffcf3a' }]],
+    } : {
+      tap: false,
+      left: [[{ k: 'KeyN', l: 'HAYIR', c: '#8f87bd' }]],
       right: [[{ k: 'Space', l: 'UÇ', big: true, c: '#00f0ff' }]],
-    }),
+    },
     modes(save) {
       return [
         { id: 'kos', label: 'Koş', sub: 'Rekor ' + (save.best || 0) + ' m • Rütbe ' + (save.rank || 1) },

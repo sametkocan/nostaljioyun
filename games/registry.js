@@ -6,7 +6,7 @@
      2) Aşağıdaki listeye bir satır ekle.
    devices (cihaz etiketi): 'mobil-pc' (telefon+tablet+PC), 'tablet-pc', 'mobil', 'pc'
      Dokunmatik tuşları games/<id>.js içindeki touch(mode) tanımlar (bkz. app.js).
-   Kategori etiketleri: '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Beceri', 'Spor'
+   Kategori etiketleri: '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Zeka', 'Beceri', 'Spor'
    (Yeni kategori gerekirse app.js -> CATEGORIES dizisine ekle.)
    Portal 20 oyuna kadar büyüyecek şekilde tasarlandı.
    ========================================================== */
@@ -145,5 +145,50 @@ Portal.list([
     players: '1P',
     devices: 'mobil-pc',
     color: '#00c8ff',
+  },
+  {
+    id: 'sayi-2048',
+    title: 'Neon 2048',
+    desc: 'Kaydır, aynı sayıları birleştir, 2048\'e ulaş. Geri al, bomba ve karıştır hakları; 3x3 / 4x4 / 5x5, 3 dakika modu, taş engelli 20 görev ve açılan temalar.',
+    tags: ['Zeka'],
+    players: '1P',
+    devices: 'mobil-pc',
+    color: '#ffe94a',
+  },
+  {
+    id: 'mayin-tarlasi',
+    title: 'Mayın Tarlası',
+    desc: 'Sayılara bak, mayınları bayrakla, tarlayı temizle. Kolay / Orta / Zor ve en iyi süreler; hazine sandıkları, radar, ipucu ve kalkanlı 12 bölümlük macera.',
+    tags: ['Zeka'],
+    players: '1P',
+    devices: 'mobil-pc',
+    color: '#ff3b5a',
+  },
+  {
+    id: 'kule-istifleme',
+    title: 'Kule İstifleme',
+    desc: 'Kayan blokları tam üst üste bırak. Taşan kısım kesilir; arka arkaya mükemmel koyarsan blok yeniden büyür. Değişen gökyüzü, altın bloklar, rüzgarlı 15 görev ve temalar.',
+    tags: ['Refleks', 'Beceri'],
+    players: '1P',
+    devices: 'mobil-pc',
+    color: '#ff8a5a',
+  },
+  {
+    id: 'renkli-baloncuk',
+    title: 'Renkli Baloncuk',
+    desc: 'Nişan al, aynı renkten 3 balonu birleştir, bağlantısı kopanları düşür. Bomba, gökkuşağı, yıldız ve taş balonlar; inen tavan, 30 bölüm ve sonsuz mod.',
+    tags: ['Zeka', 'Beceri'],
+    players: '1P',
+    devices: 'mobil-pc',
+    color: '#ff5ae0',
+  },
+  {
+    id: 'refleks-hafiza',
+    title: 'Refleks & Hafıza',
+    desc: 'Neon ışıkların çaldığı renk ve nota dizisini aynen tekrarla. Her tur uzar ve hızlanır; ters sıra, karışık panel, sadece ses ve refleks avı modları.',
+    tags: ['Zeka', 'Refleks'],
+    players: '1P',
+    devices: 'mobil-pc',
+    color: '#b26bff',
   },
 ]);

@@ -25,6 +25,11 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 | Tuğla Kırma (30 bölüm, 5 boss, 10 kapsül, Atölye, sonsuz mod) | 1P | Fare veya ← → • Space / tık fırlat, lazer |
 | Uzay İstilacıları (sonsuz dalga, dalışlar, UFO, ana gemi, Hangar) | 1P | ← → • Space ateş • B / X bomba |
 | Astro Kaçış (5 bölge, görevler + rütbe, Dükkan) | 1P | Space / tık basılı tut: yüksel |
+| Neon 2048 (klasik, 5x5, 3x3, zamana karşı, 20 görev, 5 tema; geri al, bomba, karıştır) | 1P | Oklar / WASD / kaydır • U geri al • B bomba • K karıştır |
+| Mayın Tarlası (Kolay / Orta / Zor + 12 bölümlük hazine macerası) | 1P | Sol tık aç • Sağ tık / uzun bas bayrak • G bayrak modu • Q radar • E ipucu |
+| Kule İstifleme (sonsuz kule, 15 görev, temalar, altın bloklar) | 1P | Space / tık: bloğu durdur |
+| Renkli Baloncuk (30 bölüm + sonsuz mod, özel baloncuklar) | 1P | Fare / ← → nişan • Tık / Space at • C / sağ tık değiştir |
+| Refleks & Hafıza (Klasik 4/6, Ters Sıra, Karışık Panel, Sadece Ses, Refleks Avı, ses setleri) | 1P | Oklar / 1-4 • 6 ışık: 1-6 / QWE ASD • Tık / dokun |
 
 ### Telefon / Tablet / PC
 

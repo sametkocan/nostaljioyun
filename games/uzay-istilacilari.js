@@ -602,8 +602,8 @@
   Portal.register('uzay-istilacilari', {
     controls: [['← → / A D', 'Hareket'], ['Space', 'Ateş'], ['B / X', 'Bomba']],
     touch: () => ({
-      tap: 'Enter',
-      left: [[{ k: 'ArrowLeft', l: '◀' }, { k: 'ArrowRight', l: '▶' }]],
+      tap: false,
+      left: [[{ dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
       right: [[{ k: 'KeyB', l: 'BOMBA', c: '#ff3b3b' }], [{ k: 'Space', l: 'ATEŞ', big: true, c: '#39ff88' }]],
     }),
     modes(save) {

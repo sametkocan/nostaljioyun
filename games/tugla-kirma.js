@@ -657,7 +657,11 @@
 
   Portal.register('tugla-kirma', {
     controls: [['Fare / ← →', 'Raket'], ['Space / Tık', 'Fırlat, lazer']],
-    touch: () => ({
+    touch: (mode) => mode === 'atolye' ? {
+      tap: false,
+      left: [[{ dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
+      right: [[{ k: 'Space', l: 'AL', big: true, c: '#ffcf3a' }]],
+    } : ({
       tap: 'Space',
       left: [[{ k: 'ArrowLeft', l: '◀' }, { k: 'ArrowRight', l: '▶' }]],
       right: [[{ k: 'Space', l: 'ATEŞ', big: true, c: '#ff3b3b' }]],
