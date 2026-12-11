@@ -8,7 +8,9 @@
      Dokunmatik tuşları games/<id>.js içindeki touch(mode) tanımlar (bkz. app.js).
    Kategori etiketleri: '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Zeka', 'Beceri', 'Spor'
    (Yeni kategori gerekirse app.js -> CATEGORIES dizisine ekle.)
-   Portal 20 oyuna kadar büyüyecek şekilde tasarlandı.
+   yeni: true -> kartta yanıp sönen YENİ rozeti (bir sonraki pakette kaldır).
+   Oyun dosyaları tembel yüklenir (kart ekrana gelince / oyun açılınca), bu yüzden
+   liste 40+ oyuna büyüse de ana sayfa hızlı açılır.
    ========================================================== */
 Portal.list([
   {
@@ -190,5 +192,55 @@ Portal.list([
     players: '1P',
     devices: 'mobil-pc',
     color: '#b26bff',
+  },
+  {
+    id: 'kafa-basketbolu',
+    title: 'Kafa Basketbolu',
+    desc: 'Koca kafalarla 1v1 pota kapışması. Zıplayıp zamanlı şut, panya, blok ve top çalma; süper bar dolunca alevli smaç. 60 saniye, 12 rakipli lig.',
+    tags: ['Spor', '2 Kişilik'],
+    players: '1P / 2P',
+    devices: 'mobil-pc',
+    color: '#ff8a1f',
+    yeni: true,
+  },
+  {
+    id: 'plaj-voleybolu',
+    title: 'Plaj Voleybolu',
+    desc: 'Jöle toplarla file üstünden voleybol. En fazla 3 dokunuş, havada smaç, 15 sayı. Rüzgarlı, gece ve Ay plajı dahil 10 plajlık tur.',
+    tags: ['Spor', '2 Kişilik'],
+    players: '1P / 2P',
+    devices: 'mobil-pc',
+    color: '#ffd23f',
+    yeni: true,
+  },
+  {
+    id: 'hava-hokeyi',
+    title: 'Hava Hokeyi Arena',
+    desc: 'Sürtünmesiz neon masada tokmak ve disk. 7 gole ilk ulaşan kazanır. Engelli masalar, çift disk ve 10 rakipli lig; tablette iki parmakla 2 kişi.',
+    tags: ['Spor', '2 Kişilik', 'Refleks'],
+    players: '1P / 2P',
+    devices: 'mobil-pc',
+    color: '#00c8ff',
+    yeni: true,
+  },
+  {
+    id: 'neon-pong',
+    title: 'Neon Pong',
+    desc: 'Hızlanan topla klasik masa tenisi, ama ortada güç küreleri var: dev raket, turbo top, küçült, çoklu top, kalkan, buz. 12 rakipli lig ve sonsuz Duvar Ralli.',
+    tags: ['Spor', '2 Kişilik', 'Refleks'],
+    players: '1P / 2P',
+    devices: 'mobil-pc',
+    color: '#ff2bd6',
+    yeni: true,
+  },
+  {
+    id: 'sumo-ringi',
+    title: 'Sumo Ringi',
+    desc: 'Tek tuşlu parti oyunu: dönen güreşçin doğru yöne bakınca atıl, rakipleri ringden at. Basılı tut, güçlü atılış. 2-4 kişi aynı klavyede, botlar ve 10 aşamalı turnuva.',
+    tags: ['2 Kişilik', 'Spor', 'Refleks'],
+    players: '1P - 4P',
+    devices: 'mobil-pc',
+    color: '#ff3b3b',
+    yeni: true,
   },
 ]);

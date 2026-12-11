@@ -3,6 +3,8 @@
    ----------------------------------------------------------
    - Oyun listesi: games/registry.js  (Portal.list(...))
    - Her oyun: games/<id>.js  ->  Portal.register('<id>', { ... })
+   - Oyun dosyaları tembel yüklenir: kart ekrana yaklaşınca ya da oyun açılınca
+     (Portal.load). 40+ oyunda ana sayfa tüm dosyaları birden indirmez.
    - Klasik <script> yükleme kullanılır (ES module değil), böylece
      site hem GitHub Pages'te hem de dosyaya çift tıklayınca (file://) çalışır.
 
@@ -234,13 +236,9 @@
     boot() {
       this.buildFilters();
       this.buildGrid();
-      // Oyun dosyalarını sırayla yükle (klasik script, file:// uyumlu)
-      for (const e of this.entries) {
-        const s = document.createElement('script');
-        s.src = 'games/' + e.id + '.js';
-        s.onerror = () => console.warn('Oyun yüklenemedi:', e.id);
-        document.body.appendChild(s);
-      }
+      // Oyun dosyaları tembel yüklenir: kart ekrana yaklaşınca (kapak için) ya da oyun açılınca.
+      // 40+ oyunda ana sayfa tüm dosyaları birden indirmez.
+      this.observeCards();
       this.bindStage();
       window.addEventListener('pointerdown', () => Sound.init(), { once: false });
       window.addEventListener('touchend', () => Sound.init(), { passive: true });
@@ -255,10 +253,32 @@
       if (m) this.waitAndOpen(m[1]);
     },
 
-    waitAndOpen(id, tries) {
-      tries = tries || 0;
-      if (this.impls[id]) this.open(id);
-      else if (tries < 50) setTimeout(() => this.waitAndOpen(id, tries + 1), 60);
+    waitAndOpen(id) {
+      this.load(id).then(() => { if (this.impls[id] && !this.current) this.open(id); });
+    },
+
+    /* ---------- Tembel yükleme ---------- */
+    loading: {},
+    /** games/<id>.js dosyasını bir kez yükler; Promise döner */
+    load(id) {
+      if (this.impls[id]) return Promise.resolve();
+      if (this.loading[id]) return this.loading[id];
+      this.loading[id] = new Promise((res) => {
+        const s = document.createElement('script');
+        s.src = 'games/' + id + '.js';
+        s.onload = () => res();
+        s.onerror = () => { console.warn('Oyun yüklenemedi:', id); delete this.loading[id]; res(); };
+        document.body.appendChild(s);
+      });
+      return this.loading[id];
+    },
+    observeCards() {
+      const cards = document.querySelectorAll('.card[data-id]');
+      if (!('IntersectionObserver' in window)) { cards.forEach((c) => this.load(c.dataset.id)); return; }
+      const io = new IntersectionObserver((list) => {
+        for (const en of list) if (en.isIntersecting) { io.unobserve(en.target); this.load(en.target.dataset.id); }
+      }, { rootMargin: '300px 0px' });
+      cards.forEach((c) => io.observe(c));
     },
 
     /* ---------- Ana ekran ---------- */
@@ -297,11 +317,12 @@
         card.dataset.id = e.id;
         card.tabIndex = 0;
         card.style.setProperty('--accent', e.color || '#00f0ff');
-        const two = /2P|4P/.test(e.players);
+        const two = /2P|3P|4P/.test(e.players);
         const dev = DEVICES[e.devices] || DEVICES.pc;
         card.innerHTML =
           '<canvas width="320" height="200"></canvas>' +
           '<span class="badge' + (two ? ' two' : '') + '">' + e.players + '</span>' +
+          (e.yeni ? '<span class="new-badge">YENİ</span>' : '') +
 
           '<span class="play">OYNA ▶</span>' +
           '<div class="info"><h3></h3><div class="devs" title="' + dev.tip + '">' +
@@ -324,8 +345,8 @@
         grid.appendChild(card);
         this.drawCover(card, e.id, 0);
       }
-      // Yer tutucu "yakında" kartları (portal 20 oyuna kadar büyüyecek)
-      const soon = Math.max(0, Math.min(3, 20 - this.entries.length));
+      // Yer tutucu "yakında" kartları (hedef: en az 40 oyun)
+      const soon = Math.max(0, Math.min(3, 40 - this.entries.length));
       for (let i = 0; i < soon; i++) {
         const c = document.createElement('div');
         c.className = 'card soon';
@@ -371,7 +392,8 @@
         card._lt = setTimeout(() => card.classList.remove('show-lock'), 2200);
         return;
       }
-      this.open(id);
+      if (this.impls[id]) this.open(id);
+      else { card.classList.add('loading'); this.load(id).then(() => { card.classList.remove('loading'); this.open(id); }); }
     },
     drawCover(card, id, t) {
       const cv = card.querySelector('canvas'), ctx = cv.getContext('2d');

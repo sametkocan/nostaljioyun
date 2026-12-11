@@ -30,6 +30,11 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 | Kule İstifleme (sonsuz kule, 15 görev, temalar, altın bloklar) | 1P | Space / tık: bloğu durdur |
 | Renkli Baloncuk (30 bölüm + sonsuz mod, özel baloncuklar) | 1P | Fare / ← → nişan • Tık / Space at • C / sağ tık değiştir |
 | Refleks & Hafıza (Klasik 4/6, Ters Sıra, Karışık Panel, Sadece Ses, Refleks Avı, ses setleri) | 1P | Oklar / 1-4 • 6 ışık: 1-6 / QWE ASD • Tık / dokun |
+| Kafa Basketbolu (12 rakipli lig, süper bar, alevli smaç, panya, 3'lük) | 1P / 2P | A D • W zıpla • Space şut • S çal — 2P: ← → ↑ • Enter şut • ↓ çal |
+| Plaj Voleybolu (10 plajlık tur: rüzgar, gece, Ay plajı; 3 dokunuş, 15 sayı) | 1P / 2P | A D • W zıpla • S smaç — 2P: ← → ↑ ↓ |
+| Hava Hokeyi Arena (10 rakipli lig, 6 masa, 7 gol) | 1P / 2P | WASD — 2P: Oklar • Fare / parmakla sürükle |
+| Neon Pong (12 rakipli lig, 6 güç küresi, sonsuz Duvar Ralli) | 1P / 2P | W S — 2P: ↑ ↓ • Fare / parmakla sürükle |
+| Sumo Ringi (2-4 kişi + botlar, 5 ring, 10 aşamalı turnuva) | 1P - 4P | 1P W • 2P ↑ • 3P I • 4P Num8 / P • basılı tut: güçlü atılış |
 
 ### Telefon / Tablet / PC
 
@@ -80,6 +85,7 @@ games/_sablon.js    Yeni oyun için başlangıç şablonu (listede olmadığı i
    { id: 'yeni-oyun', title: 'Yeni Oyun', desc: 'Kısa açıklama', tags: ['Aksiyon'], players: '1P', devices: 'mobil-pc', color: '#00f0ff' },
    ```
    `devices`: `'mobil-pc'`, `'tablet-pc'`, `'mobil'` veya `'pc'` (PC olanlar telefonda kilitli görünür).
+   İstersen `yeni: true` ekle: kartta YENİ rozeti çıkar. Oyun dosyası tembel yüklenir (kart ekrana gelince), 40+ oyunda da ana sayfa hızlı kalır.
 
 Bu kadar. Kart, kapak, kategori filtresi, üst bar, ses, rekor kaydı ve duraklatma otomatik gelir.
 
