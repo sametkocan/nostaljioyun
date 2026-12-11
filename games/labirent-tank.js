@@ -54,8 +54,29 @@
     ctx.restore();
   }
 
+  // Sefer: 10 komutan, her maç 3 tur alan kazanır. Bot gittikçe daha hızlı düşünür, daha isabetli ateş eder, mermiden kaçar.
+  // ★ maçı kazan  ★ en fazla 1 tur kaybet  ★ 3-0 kazan
+  const LEAGUE = [
+    { n: 'Er Paslı', think: 0.5, fire: 0.12, tol: 0.09, dodge: 0.1, spd: 0.8 },
+    { n: 'Onbaşı Tozlu', think: 0.42, fire: 0.18, tol: 0.08, dodge: 0.2, spd: 0.85 },
+    { n: 'Çavuş Çelik', think: 0.35, fire: 0.24, tol: 0.07, dodge: 0.3, spd: 0.9 },
+    { n: 'Teğmen Tırtıl', think: 0.3, fire: 0.3, tol: 0.065, dodge: 0.4, spd: 0.92 },
+    { n: 'Yüzbaşı Yaylım', think: 0.25, fire: 0.35, tol: 0.06, dodge: 0.5, spd: 0.95 },
+    { n: 'Binbaşı Bumerang', think: 0.2, fire: 0.4, tol: 0.055, dodge: 0.6, spd: 0.97 },
+    { n: 'Yarbay Yankı', think: 0.17, fire: 0.45, tol: 0.05, dodge: 0.7, spd: 1.0 },
+    { n: 'Albay Alev', think: 0.14, fire: 0.5, tol: 0.05, dodge: 0.8, spd: 1.02 },
+    { n: 'General Granit', think: 0.12, fire: 0.6, tol: 0.045, dodge: 0.9, spd: 1.05 },
+    { n: 'Mareşal Mermi', think: 0.1, fire: 0.75, tol: 0.04, dodge: 1, spd: 1.08 },
+  ];
+  const DEF_BOT = { think: 0.12, fire: 0.5, tol: 0.05, dodge: 1, spd: 1 };
+  const WIN_AT = 3;
+  const stars = (n) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
+
   function create(host) {
-    const vsBot = host.mode === '1p';
+    const lig = /^L\d+$/.test(host.mode || '') ? +host.mode.slice(1) : -1;
+    const BOTP = lig >= 0 ? LEAGUE[lig] : DEF_BOT;
+    const vsBot = host.mode === '1p' || lig >= 0;
+    let matchOver = false, earned = 0, matchT = 0;
     const parts = new RG.Particles();
     const sv = host.load();
     let maze, walls, tanks, bullets, crates, lasers, roundOver, roundWinner = null, roundT, crateT, shake, roundNo = 0, banner = 0;
@@ -226,6 +247,17 @@
       if (rest.length === 1) {
         roundOver = true; roundT = 0; roundWinner = rest[0];
         scores[roundWinner.id]++;
+        if (lig >= 0 && scores[roundWinner.id] >= WIN_AT) {
+          matchOver = true; matchT = 0;
+          if (roundWinner.id === 0) {
+            earned = 1 + (scores[1] <= 1 ? 1 : 0) + (scores[1] === 0 ? 1 : 0);
+            const s = host.load(), st = (s.st || []).slice();
+            st[lig] = Math.max(st[lig] || 0, earned);
+            const o = { st, lig: Math.max(s.lig || 0, Math.min(LEAGUE.length - 1, lig + 1)) };
+            if (lig === LEAGUE.length - 1) o.champ = true;
+            host.save(o);
+          }
+        }
         if (vsBot) {
           if (roundWinner.id === 0) {
             streak++;
@@ -255,7 +287,7 @@
           const sp = Math.hypot(b.vx, b.vy) || 1;
           for (let k = 1; k <= 8; k++) {
             const px = b.x + b.vx * k * 0.07, py = b.y + b.vy * k * 0.07;
-            if (RG.dist(px, py, t.x, t.y) < 26) {
+            if (RG.dist(px, py, t.x, t.y) < 26 && (b.dodgeRoll === undefined ? Math.random() : b.dodgeRoll) < BOTP.dodge) {
               // mermi yönüne dik kaç
               const perp = Math.atan2(b.vy, b.vx) + Math.PI / 2;
               ai.dodgeDir = Math.cos(perp - t.a) >= 0 ? 1 : -1;
@@ -265,12 +297,13 @@
           }
           if (ai.dodge > 0) break;
           void sp;
+          if (b.dodgeRoll === undefined) b.dodgeRoll = Math.random();
         }
       }
 
       // 2) Nişan arama: sekme dahil vuruş açısı bul
       if (ai.think <= 0 && t.cd <= 0) {
-        ai.think = 0.12;
+        ai.think = BOTP.think;
         const len = t.weapon === 'laser' ? 1400 : t.weapon === 'shotgun' ? 220 : 650;
         const cands = [Math.atan2(enemy.y - t.y, enemy.x - t.x)];
         for (let k = -12; k <= 12; k++) cands.push(t.a + k * 0.07);
@@ -293,7 +326,7 @@
       if (ai.aimA != null && ai.aimT > 0) {
         const d = RG.angleDiff(t.a, ai.aimA);
         turn = RG.clamp(d * 8, -1, 1);
-        if (Math.abs(d) < 0.05 && Math.random() < 0.5) { shoot = true; ai.aimA = null; }
+        if (Math.abs(d) < BOTP.tol && Math.random() < BOTP.fire) { shoot = true; ai.aimA = null; }
       } else {
         // 3) Navigasyon: kutu veya düşmana BFS
         if (ai.repath <= 0 || !ai.path.length) {
@@ -362,7 +395,7 @@
           shoot = host.hit(c.s);
         }
         t.a += turn * 3.3 * dt;
-        const sp = fwd > 0 ? 125 * fwd : 90 * fwd;
+        const sp = (fwd > 0 ? 125 * fwd : 90 * fwd) * (t.bot ? BOTP.spd : 1);
         t.x += Math.cos(t.a) * sp * dt; t.y += Math.sin(t.a) * sp * dt;
         pushOutCircle(t, TR); pushOutCircle(t, TR);
         if (shoot) fire(t);
@@ -444,7 +477,12 @@
       // tur sonu
       if (roundOver) {
         roundT += dt;
-        if (roundT > 2.4) newRound();
+        if (matchOver) {
+          matchT += dt;
+          if (matchT > 1.6 && (host.hit('Space') || host.hit('Enter'))) {
+            if (earned && lig < LEAGUE.length - 1) host.setMode('L' + (lig + 1)); else host.setMode(host.mode);
+          }
+        } else if (roundT > 2.4) newRound();
       }
     }
 
@@ -515,16 +553,22 @@
 
       // HUD
       ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 0, 960, 44);
-      const names = vsBot ? ['SEN', 'BOT'] : ['1. OYUNCU', '2. OYUNCU'];
+      const names = vsBot ? ['SEN', lig >= 0 ? BOTP.n.toLocaleUpperCase('tr') : 'BOT'] : ['1. OYUNCU', '2. OYUNCU'];
       for (let i = 0; i < 2; i++) {
         const x = i ? 700 : 260;
         drawTank(ctx, x - 90, 22, i ? Math.PI : 0, tanks[i].color, tanks[i].weapon, 0);
         RG.text(ctx, names[i] + '  ' + scores[i], x, 22, { size: 18, color: tanks[i].color });
         if (tanks[i].weapon) RG.text(ctx, WEAPONS[tanks[i].weapon].name, x + 110, 22, { size: 11, color: WEAPONS[tanks[i].weapon].color });
       }
-      RG.text(ctx, 'TUR ' + roundNo, 480, 22, { size: 13, color: '#7fe0a8' });
+      RG.text(ctx, lig >= 0 ? 'SEFER ' + (lig + 1) + ' • TUR ' + roundNo : 'TUR ' + roundNo, 480, 22, { size: 13, color: '#7fe0a8' });
       if (banner > 0) RG.text(ctx, 'TUR ' + roundNo + ' • HAZIR OL!', 480, 270, { size: 34, color: '#39ff88', glow: '#39ff88' });
-      if (roundOver && roundT > 0.5 && roundWinner) {
+      if (matchOver && matchT > 0.6) {
+        ctx.fillStyle = 'rgba(0,0,0,.7)'; ctx.fillRect(0, 190, 960, 170);
+        RG.text(ctx, earned ? 'SEFERİ KAZANDIN!' : BOTP.n.toLocaleUpperCase('tr') + ' KAZANDI', 480, 235, { size: 38, color: earned ? '#39ff88' : '#ff4d6d', glow: '#000' });
+        RG.text(ctx, scores[0] + ' - ' + scores[1] + (earned ? '   ' + stars(earned) : ''), 480, 280, { size: 22, color: '#ffe94a' });
+        RG.text(ctx, '★ kazan  •  ★ en fazla 1 tur kaybet  •  ★ 3-0', 480, 306, { size: 11, color: '#8f87bd', shadow: false });
+        if (matchT > 1.6) RG.text(ctx, earned && lig < LEAGUE.length - 1 ? 'Space / Enter: Sıradaki komutan' : 'Space / Enter: Tekrar', 480, 336, { size: 14, color: '#00f0ff' });
+      } else if (roundOver && roundT > 0.5 && roundWinner) {
         RG.text(ctx, names[roundWinner.id] + ' KAZANDI!', 480, 270, { size: 40, color: roundWinner.color, glow: '#000' });
       }
       if (vsBot && sv.wins) RG.text(ctx, 'Toplam galibiyet: ' + (host.load().wins || 0), 480, 528, { size: 11, color: '#4c7a5d', shadow: false });
@@ -542,11 +586,18 @@
       left: [[{ stick: ['KeyW', 'KeyS', 'KeyA', 'KeyD'], c: '#39ff88' }]],
       right: [[{ k: 'Space', l: 'ATEŞ', big: true, c: '#39ff88' }]],
     },
-    modes: [
-      { id: '1p', label: '1 Oyuncu', sub: 'Akıllı bota karşı' },
-      { id: '2p', label: '2 Oyuncu', sub: 'Aynı klavyede kapışma' },
-    ],
-    stat(s) { return s.wins ? 'Bota karşı ' + s.wins + ' galibiyet • Seri ' + (s.bestStreak || 0) : ''; },
+    modes(s) {
+      const st = s.st || [], open = s.lig || 0;
+      return [
+        { id: '1p', label: '1 Oyuncu', sub: 'Akıllı bota karşı' },
+        { id: '2p', label: '2 Oyuncu', sub: 'Aynı klavyede kapışma' },
+      ].concat(LEAGUE.map((o, i) => ({ id: 'L' + i, label: 'Sefer ' + (i + 1) + ': ' + o.n, sub: i <= open ? stars(st[i] || 0) + ' • 3 tur alan kazanır' : 'Önceki komutanı yen', locked: i > open })));
+    },
+    stat(s) {
+      const tot = (s.st || []).reduce((a, b) => a + (b || 0), 0);
+      if (!s.wins && !tot) return '';
+      return (s.champ ? '🏆 ' : '') + (tot ? 'Sefer ★' + tot + '/' + LEAGUE.length * 3 + ' • ' : '') + 'Bota karşı ' + (s.wins || 0) + ' galibiyet';
+    },
     cover, create,
   });
 })();

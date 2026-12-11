@@ -780,7 +780,7 @@
       RG.text(ctx, '⏱ ' + fmt(S.time) + ' / ' + fmt(L.par), 470, 14, { size: 14, color: S.time <= L.par ? '#fff' : '#ff8a8a' });
       RG.text(ctx, '$ ' + S.got + '/' + S.money.length, 620, 14, { size: 14, color: '#39ff88' });
       if (S.card) RG.text(ctx, S.keyOpen ? 'KART ✓' : S.card.by >= 0 ? 'KART: ' + CH[S.card.by].n : 'KART YOK', 730, 14, { size: 12, color: '#39ff88' });
-      RG.text(ctx, solo ? 'Tab/Space: değiştir' : 'WASD Koca • Oklar Çevik', W - 10, 14, { size: 12, align: 'right', color: '#8f87bd' });
+      RG.text(ctx, solo ? (RG.touchUI ? '⇄ değiştir' : 'Tab/Space: değiştir') : RG.touchUI ? 'Sol: Koca • Sağ: Çevik' : 'WASD Koca • Oklar Çevik', W - 10, 14, { size: 12, align: 'right', color: '#8f87bd' });
       if (S.msg && S.state === 'play') {
         ctx.globalAlpha = Math.min(1, S.msg.t);
         ctx.fillStyle = 'rgba(10,8,20,.8)'; ctx.fillRect(130, 44, 700, 28);

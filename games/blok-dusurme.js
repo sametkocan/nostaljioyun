@@ -96,7 +96,9 @@
     if (f > 0) { r += (255 - r) * f; g += (255 - g) * f; b += (255 - b) * f; } else { r *= 1 + f; g *= 1 + f; b *= 1 + f; }
     return 'rgb(' + (r | 0) + ',' + (g | 0) + ',' + (b | 0) + ')';
   }
+  const CB_IDX = {}; Object.keys(COLORS).forEach((k, i) => { CB_IDX[COLORS[k]] = i; });
   function drawCell(ctx, x, y, s, col, theme, t, kind, alpha) {
+    const cbI = RG.cbMode && kind !== 'x' && kind !== 'b' && kind !== 'g' ? CB_IDX[col] : undefined;
     ctx.save();
     if (alpha != null) ctx.globalAlpha = alpha;
     if (theme === 'lav' && kind !== 'x') col = 'hsl(' + (10 + Math.sin(t * 3 + x * 0.05 + y * 0.03) * 14) + ',100%,' + (50 + Math.sin(t * 5 + y * 0.1) * 8) + '%)';
@@ -134,6 +136,7 @@
       ctx.fillStyle = '#ffcf3a'; ctx.beginPath(); ctx.arc(x + s / 2, y + s / 2, s * 0.26, 0, 7); ctx.fill();
       ctx.fillStyle = '#a07010'; ctx.font = 'bold ' + Math.floor(s * 0.4) + 'px ' + RG.FONT; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('$', x + s / 2, y + s / 2 + 1);
     }
+    if (cbI !== undefined && RG.cbMark) RG.cbMark(ctx, cbI, x + s / 2, y + s / 2, s * 0.42, 'rgba(0,0,0,.6)');
     ctx.restore();
   }
 
@@ -637,6 +640,7 @@
       MISSIONS.forEach((m, i) => {
         const x = 40 + (i % 6) * 148, y = 96 + Math.floor(i / 6) * 96;
         const open = i < un, sel = i === listSel;
+        if (RG.hot) RG.hot(x, y, 136, 84, RG.pickOrPress(() => listSel === i, () => { listSel = i; host.sfx('tick'); }));
         ctx.fillStyle = open ? '#120e2a' : '#0a0818'; ctx.fillRect(x, y, 136, 84);
         ctx.strokeStyle = sel ? '#fff' : open ? '#3a6aff' : '#221d44'; ctx.lineWidth = sel ? 3 : 1.5; ctx.strokeRect(x, y, 136, 84);
         RG.text(ctx, open ? (i + 1) + '. ' + m.name : '🔒 ' + (i + 1), x + 68, y + 20, { size: 11, color: open ? '#fff' : '#4a4570' });
@@ -656,6 +660,7 @@
       THEMES.forEach((T, i) => {
         const x = 60 + (i % 3) * 290, y = 100 + Math.floor(i / 3) * 200;
         const sel = i === themeSel, has = owned.indexOf(T.id) >= 0, on = theme === T.id;
+        if (RG.hot) RG.hot(x, y, 260, 180, RG.pickOrPress(() => themeSel === i, () => { themeSel = i; host.sfx('tick'); }));
         ctx.fillStyle = '#0f0c22'; ctx.fillRect(x, y, 260, 180);
         ctx.strokeStyle = sel ? '#fff' : on ? '#39ff88' : '#2a2550'; ctx.lineWidth = sel ? 3 : 2; ctx.strokeRect(x, y, 260, 180);
         const keys = ['I', 'T', 'S', 'Z', 'L', 'O', 'J'];

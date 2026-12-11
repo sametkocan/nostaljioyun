@@ -451,7 +451,7 @@
         ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 210, W, 110);
         RG.text(ctx, 'BÖLÜM ' + (li + 1) + ': ' + L.name.toUpperCase(), 480, 240, { size: 30, color: '#ffe94a', glow: '#ffe94a' });
         RG.text(ctx, L.tip, 480, 278, { size: 15, color: '#fff' });
-        RG.text(ctx, '↑ gaz • ↓ fren / geri vites • ← → direksiyon • Space el freni', 480, 302, { size: 12, color: '#8f87bd' });
+        RG.text(ctx, RG.touchUI ? 'GAZ • FREN / geri vites • ◀ ▶ direksiyon • EL FRENİ' : '↑ gaz • ↓ fren / geri vites • ← → direksiyon • Space el freni', 480, 302, { size: 12, color: '#8f87bd' });
       }
       if (state === 'win' || state === 'fail') {
         ctx.fillStyle = 'rgba(0,0,0,' + Math.min(0.7, stateT) + ')'; ctx.fillRect(0, 0, W, H);

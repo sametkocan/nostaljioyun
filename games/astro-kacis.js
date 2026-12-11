@@ -624,6 +624,7 @@
       let row = 0;
       const item = (label, sub, right, rcol, i, x, y, w) => {
         const sel = shopSel === i;
+        if (RG.hot) RG.hot(x, y, w, 30, RG.pickOrPress(() => shopSel === i, () => { shopSel = i; host.sfx('tick'); }));
         ctx.fillStyle = sel ? '#1e1840' : 'rgba(15,12,34,.9)'; ctx.fillRect(x, y, w, 30);
         ctx.strokeStyle = sel ? '#ffcf3a' : '#2a2550'; ctx.lineWidth = sel ? 2.5 : 1; ctx.strokeRect(x, y, w, 30);
         RG.text(ctx, label, x + 12, y + 15, { size: 13, color: '#fff', align: 'left' });
@@ -651,7 +652,10 @@
 
     return {
       update, draw,
-      destroy() { cv.removeEventListener('pointerdown', pd); window.removeEventListener('pointerup', pu); window.removeEventListener('pointercancel', pu); },
+      destroy() {
+        // koşu ortasında menüye / ana sayfaya dönülürse toplanan altınlar kaybolmasın
+        if (state === 'play' || state === 'dead' || state === 'revive') { host.sfx = () => {}; endRun(); }
+        cv.removeEventListener('pointerdown', pd); window.removeEventListener('pointerup', pu); window.removeEventListener('pointercancel', pu); },
     };
   }
 

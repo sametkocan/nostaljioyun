@@ -475,7 +475,7 @@
         RG.text(ctx, map.name.toUpperCase(), 480, 170, { size: 22, color: map.pc[2], glow: map.pc[2] });
         RG.text(ctx, n > 0 ? String(n) : 'KOŞ!', 480, 250, { size: 90, color: '#fff', glow: '#ff2bd6' });
         const keys = M.humans.map((h) => h[1]).join(' / ');
-        RG.text(ctx, keys + ' ile yerçekimini çevir • sadece zemindeyken • testerelere dikkat!', 480, 330, { size: 14, color: '#00f0ff' });
+        RG.text(ctx, (RG.touchUI ? 'ÇEVİR tuşu' : keys) + ' ile yerçekimini çevir • sadece zemindeyken • testerelere dikkat!', 480, 330, { size: 14, color: '#00f0ff' });
         if (!solo) RG.text(ctx, (roundNo > ROUNDS ? 'UZATMA TURU' : 'TUR ' + roundNo + ' / ' + ROUNDS) + ' • Bitişe ilk varan ya da ayakta kalan son kişi turu alır • en çok turu alan kazanır', 480, 360, { size: 12, color: '#ffe94a' });
       }
       if (state === 'roundEnd') {

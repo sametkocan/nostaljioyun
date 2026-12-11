@@ -531,7 +531,7 @@
       if (state === 'intro') {
         ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 220, W, 100);
         RG.text(ctx, isBossWave() ? '⚠ ANA GEMİ YAKLAŞIYOR ⚠' : 'DALGA ' + wave, 480, 258, { size: 34, color: isBossWave() ? '#ff2bd6' : '#39ff88', glow: isBossWave() ? '#ff2bd6' : '#39ff88' });
-        RG.text(ctx, 'Space: ateş   •   B / X: bomba (' + bombs + ')', 480, 296, { size: 14, color: '#fff' });
+        RG.text(ctx, (RG.touchUI ? 'ATEŞ   •   BOMBA (' : 'Space: ateş   •   B / X: bomba (') + bombs + ')', 480, 296, { size: 14, color: '#fff' });
       }
       if (state === 'clear') RG.text(ctx, 'DALGA TEMİZLENDİ!', 480, 270, { size: 34, color: '#ffe94a', glow: '#ffe94a' });
       if (state === 'over') {
@@ -576,6 +576,10 @@
       ctx.strokeStyle = sel0 ? '#00f0ff' : '#2a2550'; ctx.lineWidth = sel0 ? 3 : 1.5; ctx.strokeRect(130, 80, 700, 110);
       SHIPS.forEach((sh, i) => {
         const x = 250 + i * 230, open = (s.bestWave || 0) >= sh.req, on = sh === ship;
+        if (RG.hot) RG.hot(x - 100, 84, 200, 102, () => {
+          hSel = 0; ship = sh; host.sfx('tick');
+          if ((S().bestWave || 0) >= sh.req) host.save({ ship: sh.id });
+        });
         if (on) { ctx.strokeStyle = sh.col; ctx.lineWidth = 2; ctx.strokeRect(x - 100, 88, 200, 94); }
         drawShip(ctx, x, 120, open ? sh.col : '#3a3560', time, 1.1);
         RG.text(ctx, sh.name, x, 152, { size: 15, color: open ? '#fff' : '#5a5580' });
@@ -583,6 +587,7 @@
       });
       UPG.forEach((u, i) => {
         const y = 200 + i * 44, l = (s.up || {})[u.id] || 0, max = l >= u.cost.length, sel = hSel === i + 1;
+        if (RG.hot) RG.hot(130, y, 700, 38, RG.pickOrPress(() => hSel === i + 1, () => { hSel = i + 1; host.sfx('tick'); }));
         ctx.fillStyle = sel ? '#14183a' : '#0b0a20'; ctx.fillRect(130, y, 700, 38);
         ctx.strokeStyle = sel ? '#ffcf3a' : '#2a2550'; ctx.lineWidth = sel ? 3 : 1; ctx.strokeRect(130, y, 700, 38);
         RG.text(ctx, u.name, 148, y + 13, { size: 14, color: '#fff', align: 'left' });
@@ -591,6 +596,7 @@
         RG.text(ctx, max ? 'TAMAM' : u.cost[l] + ' kredi', 812, y + 19, { size: 13, color: max ? '#39ff88' : (s.credits || 0) >= u.cost[l] ? '#ffcf3a' : '#ff6a6a', align: 'right' });
       });
       const selS = hSel === UPG.length + 1;
+      if (RG.hot) RG.hot(380, 470, 200, 40, () => { hSel = UPG.length + 1; RG.press('Space'); });
       ctx.fillStyle = selS ? '#39ff88' : '#0b0a20'; ctx.fillRect(380, 470, 200, 40);
       ctx.strokeStyle = '#39ff88'; ctx.lineWidth = 2; ctx.strokeRect(380, 470, 200, 40);
       RG.text(ctx, 'GÖREVE BAŞLA', 480, 490, { size: 16, color: selS ? '#05030f' : '#39ff88', shadow: false });

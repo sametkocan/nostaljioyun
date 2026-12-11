@@ -195,6 +195,7 @@
     let clickQ = false;
     cv.addEventListener('pointermove', onMove);
     cv.addEventListener('pointerdown', onDown);
+    cv.style.cursor = 'none'; // oyun sırasında fare imleci raketi kapatmasın
 
     let lv = startLv, lives = 3 + up('life'), score = 0, coinsRun = 0;
     let bricks = [], balls = [], caps = [], lasers = [], shots = [], boss = null;
@@ -638,6 +639,7 @@
       RG.text(ctx, 'Altın jeton: $ ' + (s.coins || 0) + '   (altın tuğla +5, bölüm +10, boss +50)', 480, 74, { size: 13, color: '#cfc8ff' });
       UPG.forEach((u, i) => {
         const y = 100 + i * 62, l = (s.up || {})[u.id] || 0, max = l >= u.cost.length, sel = i === shopSel;
+        if (RG.hot) RG.hot(170, y, 620, 54, RG.pickOrPress(() => shopSel === i, () => { shopSel = i; host.sfx('tick'); }));
         ctx.fillStyle = sel ? '#1e1840' : '#0f0c22'; ctx.fillRect(170, y, 620, 54);
         ctx.strokeStyle = sel ? '#ffcf3a' : '#2a2550'; ctx.lineWidth = sel ? 3 : 1.5; ctx.strokeRect(170, y, 620, 54);
         RG.text(ctx, u.name, 190, y + 18, { size: 16, color: '#fff', align: 'left' });
@@ -651,7 +653,7 @@
     setupLevel();
     return {
       update, draw,
-      destroy() { cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerdown', onDown); },
+      destroy() { cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerdown', onDown); cv.style.cursor = ''; },
     };
   }
 

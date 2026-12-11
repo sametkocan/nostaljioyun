@@ -105,12 +105,32 @@
     drawPlayer(ctx, p1, t); drawPlayer(ctx, p2, t);
     drawBall(ctx, { x: 180, y: 190 + Math.abs(Math.sin(t * 3)) * -40, rot: t * 4 });
     ctx.restore();
-    RG.text(ctx, 'KAFA TOPU', 160, 28, { size: 26, color: '#ffe94a', glow: '#ffe94a' });
+    RG.text(ctx, 'KAFA TOPU', 116, 26, { size: 24, color: '#ffe94a', glow: '#ffe94a' });
     ctx.restore();
   }
 
+  // Lig: 10 rakip, her biri biraz daha hızlı, çabuk tepki veren ve sık şut atan bir bot.
+  // ★ kazan  ★ 2+ farkla kazan  ★ gol yemeden kazan
+  const LEAGUE = [
+    { n: 'Mahalle Cemo', sp: 205, r: [0.14, 0.26], k: [0.7, 1.1], j: [1.1, 1.7], col: '#ff8a1f' },
+    { n: 'Okul Takımı Ece', sp: 220, r: [0.12, 0.22], k: [0.6, 1.0], j: [1.0, 1.5], col: '#39ff88' },
+    { n: 'Kaleci Kerem', sp: 230, r: [0.1, 0.2], k: [0.55, 0.9], j: [0.8, 1.3], col: '#ffe94a', def: true },
+    { n: 'Çalımcı Çağla', sp: 245, r: [0.09, 0.18], k: [0.5, 0.85], j: [0.9, 1.4], col: '#b26bff' },
+    { n: 'Kafacı Kaan', sp: 250, r: [0.08, 0.16], k: [0.5, 0.8], j: [0.5, 0.9], col: '#ff5a5a' },
+    { n: 'Roket Rüya', sp: 268, r: [0.07, 0.15], k: [0.45, 0.75], j: [0.7, 1.1], col: '#00f0ff' },
+    { n: 'Duvar Doruk', sp: 262, r: [0.06, 0.13], k: [0.4, 0.7], j: [0.6, 1.0], col: '#8f87bd', def: true },
+    { n: 'Falso Ferhat', sp: 275, r: [0.05, 0.12], k: [0.35, 0.65], j: [0.6, 1.0], col: '#ff2bd6' },
+    { n: 'Kaptan Kayra', sp: 285, r: [0.04, 0.1], k: [0.3, 0.6], j: [0.55, 0.9], col: '#ffffff' },
+    { n: 'Efsane Elif', sp: 298, r: [0.03, 0.08], k: [0.28, 0.5], j: [0.5, 0.85], col: '#ffcf3a' },
+  ];
+  const DEF_BOT = { n: 'BOT', sp: 255, r: [0.05, 0.14], k: [0.35, 0.7], j: [0.6, 1.1] };
+  const stars = (n) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
+
   function create(host) {
-    const vsBot = host.mode === '1p';
+    const lig = /^L\d+$/.test(host.mode || '') ? +host.mode.slice(1) : -1;
+    const BOTP = lig >= 0 ? LEAGUE[lig] : DEF_BOT;
+    const vsBot = host.mode === '1p' || lig >= 0;
+    let earned = 0;
     const parts = new RG.Particles();
     const mk = (side) => ({
       side, x: side ? 730 : 230, y: GROUND, vx: 0, vy: 0, face: side ? -1 : 1, ground: true, kickT: 0, kicked: false,
@@ -118,6 +138,7 @@
       bot: vsBot && side === 1, ai: { jumpCd: 0, kickCd: 0, react: 0, tx: 730 },
     });
     const pl = [mk(0), mk(1)];
+    if (lig >= 0 && BOTP.col) pl[1].jersey = BOTP.col;
     const ball = { x: 480, y: 150, vx: 0, vy: 0, spin: 0, rot: 0 };
     const score = [0, 0];
     let timeLeft = MATCH, state = 'kickoff', stateT = 0, golden = false, lastScorer = -1, shake = 0, saved = false, postHit = 0;
@@ -137,21 +158,21 @@
       let px = ball.x, py = ball.y, vx = ball.vx, vy = ball.vy;
       for (let i = 0; i < 21; i++) { vy += 1200 / 60; px += vx / 60; py += vy / 60; if (py > GROUND - BR) { py = GROUND - BR; vy *= -0.7; } if (px < BR || px > 960 - BR) vx *= -1; }
       if (ai.react <= 0) {
-        ai.react = RG.rand(0.05, 0.14);
+        ai.react = RG.rand(BOTP.r[0], BOTP.r[1]);
         const behind = ball.x > p.x - 6; // top botun arkasında (kendi kalesine doğru)
         if (behind) ai.tx = Math.min(ball.x + 45, 905);
         else ai.tx = px + 22;
         if (ball.vx > 250 && ball.x > 560) ai.tx = Math.min(Math.max(ball.x + 30, 760), 905);
-        if (ball.x < 330 && !behind) ai.tx = Math.max(px + 22, 520); // fazla ileri çıkma
+        if (ball.x < 330 && !behind) ai.tx = Math.max(px + 22, BOTP.def ? 600 : 520); // fazla ileri çıkma
       }
       const dx = ai.tx - p.x;
       const right = dx > 8, left = dx < -8;
       const near = Math.abs(ball.x - p.x) < 110;
       const jump = near && ai.jumpCd <= 0 && ball.y < p.y - 95 && ball.y > p.y - 260 && ball.vy > -150 && p.ground;
-      if (jump) ai.jumpCd = RG.rand(0.6, 1.1);
+      if (jump) ai.jumpCd = RG.rand(BOTP.j[0], BOTP.j[1]);
       const inFront = ball.x < p.x + 5 && p.x - ball.x < 70 && ball.y > p.y - 80;
       const kick = inFront && ai.kickCd <= 0;
-      if (kick) ai.kickCd = RG.rand(0.35, 0.7);
+      if (kick) ai.kickCd = RG.rand(BOTP.k[0], BOTP.k[1]);
       return { left, right, jump, kick };
     }
 
@@ -170,7 +191,16 @@
         saved = true;
         const s = host.load();
         const won = score[0] > score[1];
-        host.save({ wins: (s.wins || 0) + (won ? 1 : 0), played: (s.played || 0) + 1, goals: (s.goals || 0) + score[0] });
+        const o = { wins: (s.wins || 0) + (won ? 1 : 0), played: (s.played || 0) + 1, goals: (s.goals || 0) + score[0] };
+        if (lig >= 0 && won) {
+          earned = 1 + (score[0] - score[1] >= 2 ? 1 : 0) + (score[1] === 0 ? 1 : 0);
+          const st = (s.st || []).slice();
+          st[lig] = Math.max(st[lig] || 0, earned);
+          o.st = st;
+          o.lig = Math.max(s.lig || 0, Math.min(LEAGUE.length - 1, lig + 1));
+          if (lig === LEAGUE.length - 1) o.champ = true;
+        }
+        host.save(o);
         setTimeout(() => host.sfx(won ? 'win' : 'lose'), 700);
       }
     }
@@ -181,7 +211,10 @@
       if (shake > 0) shake = Math.max(0, shake - dt * 30);
       if (postHit > 0) postHit -= dt;
       if (state === 'end') {
-        if (stateT > 1.5 && (host.hit('Space') || host.hit('Enter'))) host.setMode(host.mode);
+        if (stateT > 1.5 && (host.hit('Space') || host.hit('Enter'))) {
+          if (lig >= 0 && earned && lig < LEAGUE.length - 1) host.setMode('L' + (lig + 1));
+          else host.setMode(host.mode);
+        }
         return;
       }
       if (state === 'goal') {
@@ -213,7 +246,7 @@
         else { const k = keys[p.side]; c = { left: host.down(k.l), right: host.down(k.r), jump: host.hit(k.j), kick: host.hit(k.k) }; }
         if (state !== 'play') c = { left: false, right: false, jump: false, kick: false };
         const mv = (c.right ? 1 : 0) - (c.left ? 1 : 0);
-        p.vx = RG.lerp(p.vx, mv * (p.bot ? 255 : 280), 0.3);
+        p.vx = RG.lerp(p.vx, mv * (p.bot ? BOTP.sp : 280), 0.3);
         if (c.jump && p.ground) { p.vy = -640; p.ground = false; host.sfx('jump'); }
         if (c.kick && p.kickT <= 0) { p.kickT = 0.24; p.kicked = false; host.sfx('whoosh'); }
         if (p.kickT > 0) p.kickT -= dt;
@@ -335,13 +368,14 @@
       // skor tabelası
       ctx.fillStyle = '#05030f'; ctx.fillRect(330, 8, 300, 58);
       ctx.strokeStyle = '#3a2c74'; ctx.lineWidth = 3; ctx.strokeRect(330, 8, 300, 58);
-      const names = vsBot ? ['SEN', 'BOT'] : ['P1', 'P2'];
+      const names = vsBot ? ['SEN', lig >= 0 ? BOTP.n.split(' ').pop().toLocaleUpperCase('tr') : 'BOT'] : ['P1', 'P2'];
       RG.text(ctx, names[0], 370, 37, { size: 16, color: '#00c8ff' });
       RG.text(ctx, names[1], 590, 37, { size: 16, color: '#ff2bd6' });
       RG.text(ctx, score[0] + ' - ' + score[1], 480, 30, { size: 30, color: '#ffe94a', glow: '#ffe94a' });
       const tl = Math.ceil(timeLeft);
       RG.text(ctx, golden ? 'ALTIN GOL' : '0:' + (tl < 10 ? '0' : '') + tl, 480, 56, { size: 13, color: golden ? '#ff2bd6' : tl <= 10 ? '#ff3d3d' : '#fff' });
 
+      if (state === 'kickoff' && lig >= 0 && score[0] + score[1] === 0 && !golden) RG.text(ctx, 'LİG ' + (lig + 1) + ': ' + BOTP.n.toLocaleUpperCase('tr'), 480, 150, { size: 20, color: BOTP.col || '#fff' });
       if (state === 'kickoff') RG.text(ctx, golden ? 'UZATMA: ALTIN GOL!' : 'HAZIR...', 480, 200, { size: golden ? 36 : 30, color: golden ? '#ff2bd6' : '#fff', glow: golden ? '#ff2bd6' : null });
       if (state === 'goal') {
         const s = 1 + Math.sin(stateT * 10) * 0.08;
@@ -351,9 +385,10 @@
         ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 170, 960, 190);
         const w = score[0] > score[1] ? 0 : 1;
         RG.text(ctx, 'MAÇ BİTTİ', 480, 205, { size: 22, color: '#ccc' });
-        RG.text(ctx, (vsBot ? (w === 0 ? 'KAZANDIN!' : 'BOT KAZANDI') : names[w] + ' KAZANDI!'), 480, 255, { size: 46, color: w ? '#ff2bd6' : '#00c8ff', glow: '#ffe94a' });
-        RG.text(ctx, score[0] + ' - ' + score[1], 480, 300, { size: 22, color: '#ffe94a' });
-        if (stateT > 1.5) RG.text(ctx, 'Space / Enter: Rövanş', 480, 335, { size: 14, color: '#00f0ff' });
+        RG.text(ctx, (vsBot ? (w === 0 ? 'KAZANDIN!' : names[1] + ' KAZANDI') : names[w] + ' KAZANDI!'), 480, 255, { size: 46, color: w ? '#ff2bd6' : '#00c8ff', glow: '#ffe94a' });
+        RG.text(ctx, score[0] + ' - ' + score[1] + (lig >= 0 ? '   ' + stars(earned) : ''), 480, 300, { size: 22, color: '#ffe94a' });
+        if (lig >= 0 && stateT > 0.8) RG.text(ctx, '★ kazan  •  ★ 2+ fark  •  ★ gol yeme', 480, 322, { size: 11, color: '#8f87bd', shadow: false });
+        if (stateT > 1.5) RG.text(ctx, lig >= 0 && earned && lig < LEAGUE.length - 1 ? 'Space / Enter: Sıradaki rakip' : 'Space / Enter: Rövanş', 480, 345, { size: 14, color: '#00f0ff' });
       }
     }
     return { update, draw };
@@ -369,11 +404,18 @@
       left: [[{ k: 'KeyA', l: '◀' }, { k: 'KeyD', l: '▶' }]],
       right: [[{ k: 'Space', l: 'ŞUT', big: true, c: '#ffe94a' }, { k: 'KeyW', l: 'ZIPLA', big: true, c: '#00c8ff' }]],
     },
-    modes: [
-      { id: '1p', label: '1 Oyuncu', sub: 'Bota karşı maç' },
-      { id: '2p', label: '2 Oyuncu', sub: 'Aynı klavyede derbi' },
-    ],
-    stat(s) { return s.played ? 'Bota karşı ' + (s.wins || 0) + '/' + s.played + ' galibiyet' : ''; },
+    modes(s) {
+      const st = s.st || [], open = s.lig || 0;
+      return [
+        { id: '1p', label: '1 Oyuncu', sub: 'Bota karşı maç' },
+        { id: '2p', label: '2 Oyuncu', sub: 'Aynı klavyede derbi' },
+      ].concat(LEAGUE.map((o, i) => ({ id: 'L' + i, label: 'Lig ' + (i + 1) + ': ' + o.n, sub: i <= open ? stars(st[i] || 0) : 'Önceki rakibi yen', locked: i > open })));
+    },
+    stat(s) {
+      if (!s.played) return '';
+      const tot = (s.st || []).reduce((a, b) => a + (b || 0), 0);
+      return (s.champ ? '🏆 ' : '') + (tot ? 'Lig ★' + tot + '/' + LEAGUE.length * 3 + ' • ' : '') + (s.wins || 0) + '/' + s.played + ' galibiyet';
+    },
     cover, create,
   });
 })();

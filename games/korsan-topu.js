@@ -710,7 +710,7 @@
         ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, 190, SW, 120);
         if (two) RG.text(ctx, 'KIZIL SAKALLAR  vs  MAVİ MARTILAR', (SW / 2), 235, { size: 28, color: '#ffe94a', glow: '#ff8a1f' });
         else RG.text(ctx, 'BÖLÜM ' + (lvIdx + 1) + ': ' + LV.name.toUpperCase(), (SW / 2), 235, { size: 30, color: '#ffe94a', glow: '#ff8a1f' });
-        RG.text(ctx, 'Fare ile nişan al ve tıkla  •  ya da ←→ açı, ↑↓ güç, Space ateş', (SW / 2), 275, { size: 14, color: '#fff' });
+        RG.text(ctx, RG.touchUI ? 'Parmağınla nişan al, bırakınca ateş eder' : 'Fare ile nişan al ve tıkla  •  ya da ←→ açı, ↑↓ güç, Space ateş', (SW / 2), 275, { size: 14, color: '#fff' });
         RG.text(ctx, 'Rüzgara dikkat! Korsanları suya düşür ya da canlarını bitir.', (SW / 2), 297, { size: 12, color: '#8f87bd' });
       }
       if (state === 'over') {

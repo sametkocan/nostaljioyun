@@ -73,6 +73,8 @@
       RG.text(ctx, '✸', x, y + 1, { size: r * 0.9, color: '#ff3b3b', shadow: false });
     }
     if (b.t === 'star') RG.text(ctx, '★', x, y + 1, { size: r * 1.1, color: '#ffcf3a', shadow: false });
+    // renk körü modu: her renkte farklı şekil
+    if (RG.cbMode && RG.cbMark && b.t !== 'rb' && b.t !== 'bomb' && b.t !== 'star' && b.k != null) RG.cbMark(ctx, b.k, x, y, r * 0.8, 'rgba(0,0,0,.6)');
     ctx.restore();
   }
   function shade(c) {

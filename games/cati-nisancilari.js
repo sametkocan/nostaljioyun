@@ -390,7 +390,7 @@
       if (state === 'intro') {
         RG.text(ctx, 'TUR ' + (round + 1), 480, 150, { size: 46, color: '#fff', glow: '#ffb347' });
         RG.text(ctx, roof.n.toLocaleUpperCase('tr') + '  •  ' + gun.n.toLocaleUpperCase('tr'), 480, 195, { size: 20, color: gun.col });
-        if (round === 0 && P[0].wins + P[1].wins === 0) RG.text(ctx, two ? 'W / ↑ zıpla • E / Enter basılı tut, bırak: ateş' : 'W zıpla • E (Enter/Space) basılı tut, bırak: ateş', 480, 232, { size: 14, color: '#ddd' });
+        if (round === 0 && P[0].wins + P[1].wins === 0) RG.text(ctx, RG.touchUI ? 'ZIPLA • ATEŞ tuşunu basılı tut, bırak: ateş' : two ? 'W / ↑ zıpla • E / Enter basılı tut, bırak: ateş' : 'W zıpla • E (Enter/Space) basılı tut, bırak: ateş', 480, 232, { size: 14, color: '#ddd' });
       }
       if (state === 'fall' && stT > 0.3) {
         const w = rWinner >= 0 ? P[rWinner] : null;

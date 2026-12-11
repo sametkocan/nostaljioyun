@@ -570,7 +570,7 @@
       ctx.fillStyle = '#222'; ctx.fillRect(760, 9, 180, 12);
       ctx.fillStyle = S.supT > 0 ? '#fff' : S.sup >= 1 ? (Math.sin(S.t * 10) > 0 ? '#ffe94a' : '#ff2bd6') : '#a07aff';
       ctx.fillRect(760, 9, 180 * (S.supT > 0 ? S.supT / (5 + up.sup * 1.5) : S.sup), 12);
-      RG.text(ctx, S.sup >= 1 ? 'SÜPER HAZIR (E/Enter)' : 'SÜPER', 850, 15, { size: 10, color: '#000', shadow: false });
+      RG.text(ctx, S.sup >= 1 ? (RG.touchUI ? 'SÜPER HAZIR' : 'SÜPER HAZIR (E/Enter)') : 'SÜPER', 850, 15, { size: 10, color: '#000', shadow: false });
       if (!endless && S.phase === 'fight') { ctx.fillStyle = '#333'; ctx.fillRect(0, TOP - 3, W, 3); ctx.fillStyle = SEC.boss.col; ctx.fillRect(0, TOP - 3, W * Math.min(1, S.phT / SEC.dur), 3); }
       if (S.phase === 'intro') {
         RG.text(ctx, endless ? 'SONSUZ UZAY' : 'SEKTÖR ' + (sec + 1) + ': ' + SEC.n.toLocaleUpperCase('tr'), 480, 210, { size: 40, color: '#fff', glow: CA });
@@ -620,6 +620,7 @@
       RG.text(ctx, '◆ ' + cry + ' kristal', 480, 92, { size: 20, color: flash > 0 ? '#ff3b5a' : '#5affff' });
       UPS.forEach((u, i) => {
         const y = 140 + i * 58, lvl = up[u.k] || 0, on = i === sel;
+        if (RG.hot) RG.hot(160, y - 24, 640, 48, RG.pickOrPress(() => sel === i, () => { sel = i; host.sfx('click'); }, 'Enter'));
         ctx.fillStyle = on ? 'rgba(0,240,255,.15)' : 'rgba(255,255,255,.04)'; ctx.fillRect(160, y - 24, 640, 48);
         if (on) { ctx.strokeStyle = CA; ctx.lineWidth = 2; ctx.strokeRect(160, y - 24, 640, 48); }
         RG.text(ctx, u.n, 180, y - 6, { size: 18, align: 'left', color: '#fff' });

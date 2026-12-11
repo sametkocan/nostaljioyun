@@ -468,7 +468,7 @@
         const pg = ctx.createLinearGradient(bx + 10, 0, bx + 290, 0); pg.addColorStop(0, '#39ff88'); pg.addColorStop(0.6, '#ffe94a'); pg.addColorStop(1, '#ff3b3b');
         ctx.fillStyle = pg; ctx.fillRect(bx + 10, by + 24, 280 * a.power, 10);
         if (a.last && !a.bot) { ctx.fillStyle = '#fff'; ctx.fillRect(bx + 10 + 280 * a.last.power - 1, by + 21, 2, 16); }
-        if (!a.bot && stT < 4 && a.shots === 0) RG.text(ctx, two ? (turn ? '↑/↓ açı • Enter basılı tut, bırak' : 'W/S açı • Space basılı tut, bırak') : 'W/S açı • Space basılı tut, bırak • ya da ekranda geri çekip bırak', 480, H - 80, { size: 13, color: '#fff' });
+        if (!a.bot && stT < 4 && a.shots === 0) RG.text(ctx, RG.touchUI ? '▲ ▼ AÇI ile nişan al • GER tuşunu basılı tut, bırak • ya da ekranda geri çekip bırak' : two ? (turn ? '↑/↓ açı • Enter basılı tut, bırak' : 'W/S açı • Space basılı tut, bırak') : 'W/S açı • Space basılı tut, bırak • ya da ekranda geri çekip bırak', 480, H - 80, { size: 13, color: '#fff' });
       }
       if (state === 'intro') RG.text(ctx, lv >= 0 ? cfg.n.toLocaleUpperCase('tr') : 'DÜELLO BAŞLIYOR', 480, 200, { size: 40, color: '#fff', glow: '#9be15d' });
       if (state === 'end' && stT > 0.4) {
