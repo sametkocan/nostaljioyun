@@ -22,6 +22,8 @@
        left / right : satır dizisi (alttaki satır en sonda). Her satır öğe dizisidir:
          { k: 'Space', l: 'ATEŞ', big: true, c: '#ff3b3b' }   -> tuş (k dizi de olabilir)
          { dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }          -> yön pedi (yukarı, aşağı, sol, sağ)
+         { stick: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }         -> analog joystick (serbest hareketli oyunlar)
+             8 yönlü tuş basar; ayrıca host.stick('KeyW') -> {x, y} (-1..1) ya da null
          { col: [öğe, öğe] }                                -> alt alta öğeler
        leftTitle / rightTitle : köşe başlığı (2 kişilik modlarda "1P" gibi)
        tap : ekrana (oyun alanına) dokununca basılacak tuş. Varsayılan 'Enter'; false = kapalı.
@@ -30,6 +32,7 @@
      host.W, host.H (960x540), host.ctx, host.mode
      host.down('KeyA')   -> tuş basılı mı
      host.hit('Space')   -> bu karede yeni mi basıldı
+     host.stick('KeyW')  -> o kodu içeren joystick tutuluyorsa {x, y} (-1..1), yoksa null
      host.sfx('jump')    -> sentezlenmiş efekt sesi
      host.load() / host.save(obj) -> localStorage kayıt
      host.setMode(id)    -> başka moda/bölüme geç (oyunu yeniden kurar)
@@ -439,7 +442,7 @@
 
     /* ---------- Dokunmatik tuşlar ---------- */
     touchSeen: false,
-    tPtr: new Map(),      // pointerId -> { dpad: el|null, codes: Set }
+    tPtr: new Map(),      // pointerId -> { dpad: el|null, stick: el|null, axis, codes: Set }
     tActive: new Set(),   // şu an dokunmatikten basılı tutulan kodlar
     touchOn() {
       const p = localStorage.getItem('retroarcade.touch');
@@ -468,14 +471,27 @@
         if (!this.touchSeen) { this.touchSeen = true; this.applyTouch(); }
       }, { passive: true });
       const layer = document.getElementById('touch');
-      const end = (ev) => { if (this.tPtr.delete(ev.pointerId)) this.touchSync(); };
+      const end = (ev) => {
+        const st = this.tPtr.get(ev.pointerId);
+        if (!st) return;
+        if (st.stick) st.stick.querySelector('.tc-knob').style.transform = '';
+        if (st.stick) st.stick.classList.remove('on');
+        this.tPtr.delete(ev.pointerId);
+        this.touchSync();
+      };
       layer.addEventListener('pointerdown', (ev) => {
-        const el = ev.target.closest('.tc-btn, .tc-dpad');
+        const el = ev.target.closest('.tc-btn, .tc-dpad, .tc-stick');
         if (!el) return;
         ev.preventDefault();
         Sound.init();
         try { el.setPointerCapture(ev.pointerId); } catch (e) { /* eski tarayıcı */ }
-        this.tPtr.set(ev.pointerId, { dpad: el.classList.contains('tc-dpad') ? el : null, codes: new Set() });
+        const stick = el.classList.contains('tc-stick') ? el : null;
+        if (stick) {
+          // aynı joystick'i tutan eski parmak varsa bırak (tek parmak kontrol eder)
+          for (const [id, o] of this.tPtr) if (o.stick === stick) this.tPtr.delete(id);
+          stick.classList.add('on');
+        }
+        this.tPtr.set(ev.pointerId, { dpad: el.classList.contains('tc-dpad') ? el : null, stick, axis: null, codes: new Set() });
         this.touchPoint(ev);
       });
       layer.addEventListener('pointermove', (ev) => { if (this.tPtr.has(ev.pointerId)) this.touchPoint(ev); });
@@ -488,7 +504,26 @@
     touchPoint(ev) {
       const st = this.tPtr.get(ev.pointerId);
       const codes = new Set();
-      if (st.dpad) {
+      if (st.stick) {
+        // analog joystick: topuz parmağı izler, yön + şiddet (0..1) hesaplanır
+        const r = st.stick.getBoundingClientRect();
+        const R = r.width * 0.36;
+        let dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
+        const len = Math.hypot(dx, dy);
+        if (len > R) { dx = dx / len * R; dy = dy / len * R; }
+        st.stick.querySelector('.tc-knob').style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)';
+        const m = Math.min(1, len / R);
+        if (m > 0.2) {
+          const ax = dx / Math.max(1e-6, Math.hypot(dx, dy)), ay = dy / Math.max(1e-6, Math.hypot(dx, dy));
+          const mm = (m - 0.2) / 0.8;  // ölü bölge sonrası 0..1
+          st.axis = { x: ax * mm, y: ay * mm };
+          const k = st.stick.dataset.stick.split(',');
+          if (ay < -0.5) codes.add(k[0]);
+          if (ay > 0.5) codes.add(k[1]);
+          if (ax < -0.5) codes.add(k[2]);
+          if (ax > 0.5) codes.add(k[3]);
+        } else st.axis = null;
+      } else if (st.dpad) {
         // yön pedi: parmak pedin dışına kaysa da merkeze göre yön hesaplanır (8 yön)
         const r = st.dpad.getBoundingClientRect();
         const dx = ev.clientX - (r.left + r.width / 2), dy = ev.clientY - (r.top + r.height / 2);
@@ -530,6 +565,7 @@
     touchRelease() {
       for (const c of this.tActive) keys.down.delete(c);
       this.tPtr.clear();
+      document.querySelectorAll('#touch .tc-knob').forEach((el) => { el.style.transform = ''; });
       this.tActive = new Set();
       document.querySelectorAll('#touch .on').forEach((el) => el.classList.remove('on'));
     },
@@ -546,6 +582,23 @@
           const d = document.createElement('div');
           d.className = 'tc-col';
           it.col.forEach((x) => d.appendChild(item(x)));
+          return d;
+        }
+        if (it.stick) {
+          const d = document.createElement('div');
+          d.className = 'tc-stick';
+          d.dataset.stick = it.stick.join(',');
+          if (it.c) d.style.setProperty('--c', it.c);
+          ['u', 'd', 'l', 'r'].forEach((p, i) => {
+            const a = document.createElement('span');
+            a.className = 'tc-tick tc-' + p;
+            a.dataset.k = it.stick[i];
+            a.textContent = ['▲', '▼', '◀', '▶'][i];
+            d.appendChild(a);
+          });
+          const kn = document.createElement('span');
+          kn.className = 'tc-knob';
+          d.appendChild(kn);
           return d;
         }
         if (it.dpad) {
@@ -601,11 +654,25 @@
       // dikey telefonda oyun üstte, tuşlar altta
       const portrait = touch && h > w;
       wrap.classList.toggle('portrait', portrait);
-      const hasCtrls = !document.getElementById('touch').classList.contains('empty');
+      const layer = document.getElementById('touch');
+      const hasCtrls = !layer.classList.contains('empty');
+      if (touch && hasCtrls) this.scaleTouch(layer, portrait);
       if (portrait && hasCtrls) h -= document.getElementById('touch').offsetHeight + 10;
       const s = Math.max(0.1, Math.min(w / 960, h / 540));
       this.canvas.style.width = Math.floor(960 * s) + 'px';
       this.canvas.style.height = Math.floor(540 * s) + 'px';
+    },
+    // tuşlar ekrana sığmazsa (ör. dikey telefonda 2 kişilik) orantılı küçült
+    scaleTouch(layer, portrait) {
+      layer.style.setProperty('--ts', '1');
+      const vw = window.innerWidth, vh = window.innerHeight;
+      let need = 0;
+      layer.querySelectorAll('.tc-side').forEach((s) => { need += s.scrollWidth; });
+      need += 40;
+      let k = Math.min(1, vw / Math.max(1, need));
+      const maxH = portrait ? vh * 0.42 : vh * 0.66;
+      k = Math.min(k, maxH / Math.max(1, layer.scrollHeight));
+      if (k < 0.99) layer.style.setProperty('--ts', Math.max(0.55, k).toFixed(3));
     },
     open(id) {
       const impl = this.impls[id];
@@ -675,6 +742,12 @@
         W: 960, H: 540, ctx: this.ctx, canvas: this.canvas, mode,
         down: (code) => keys.down.has(code),
         hit: (code) => keys.hit.has(code),
+        stick: (code) => {
+          for (const st of self.tPtr.values()) {
+            if (st.stick && st.axis && st.stick.dataset.stick.split(',').indexOf(code) >= 0) return st.axis;
+          }
+          return null;
+        },
         sfx: (name) => Sound.play(name),
         load: () => store.get(id),
         save: (obj) => { store.set(id, Object.assign(store.get(id), obj)); },

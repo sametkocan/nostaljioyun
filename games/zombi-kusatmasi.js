@@ -800,9 +800,15 @@
       p.muzzle -= dt; p.inv -= dt; p.hurtT -= dt;
       if (!p.alive) return;
       let mx = 0, my = 0;
-      if (keyDown(p, p.k.l)) mx--; if (keyDown(p, p.k.r)) mx++;
-      if (keyDown(p, p.k.u)) my--; if (keyDown(p, p.k.d)) my++;
-      if (mx || my) { const l = Math.hypot(mx, my); mx /= l; my /= l; p.fx = mx; p.fy = my; p.walk += dt * 14; }
+      const ax = host.stick ? host.stick(p.k.u[0]) : null;  // dokunmatik analog joystick
+      if (ax) {
+        const m = Math.min(1, Math.hypot(ax.x, ax.y));
+        if (m > 0.01) { p.fx = ax.x / m; p.fy = ax.y / m; p.walk += dt * 14 * m; mx = p.fx * (0.35 + 0.65 * m); my = p.fy * (0.35 + 0.65 * m); }
+      } else {
+        if (keyDown(p, p.k.l)) mx--; if (keyDown(p, p.k.r)) mx++;
+        if (keyDown(p, p.k.u)) my--; if (keyDown(p, p.k.d)) my++;
+        if (mx || my) { const l = Math.hypot(mx, my); mx /= l; my /= l; p.fx = mx; p.fy = my; p.walk += dt * 14; }
+      }
       const sp = p.cur === 'rocket' ? 138 : 155;
       p.x += mx * sp * dt; p.y += my * sp * dt;
       collideCircle(p, PR);
@@ -1224,10 +1230,10 @@
     controls: [['WASD', '1P hareket'], ['Space', 'Ateş'], ['Q', 'Silah'], ['Oklar', '2P hareket'], ['Enter', 'Ateş'], ['Sağ Shift', 'Silah']],
     touch: (mode) => String(mode).indexOf('2p') === 0 ? {
       leftTitle: '1P', rightTitle: '2P', tap: false,
-      left: [[{ dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }, { col: [{ k: 'KeyQ', l: 'SİLAH', c: '#ffe94a' }, { k: 'Space', l: 'ATEŞ', c: '#ff3b3b' }] }]],
-      right: [[{ col: [{ k: 'ShiftRight', l: 'SİLAH', c: '#ffe94a' }, { k: 'Enter', l: 'ATEŞ', c: '#ff3b3b' }] }, { dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
+      left: [[{ stick: ['KeyW', 'KeyS', 'KeyA', 'KeyD'], c: '#39ff88' }, { col: [{ k: 'KeyQ', l: 'SİLAH', c: '#ffe94a' }, { k: 'Space', l: 'ATEŞ', c: '#ff3b3b' }] }]],
+      right: [[{ col: [{ k: 'ShiftRight', l: 'SİLAH', c: '#ffe94a' }, { k: 'Enter', l: 'ATEŞ', c: '#ff3b3b' }] }, { stick: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], c: '#ff2bd6' }]],
     } : {
-      left: [[{ dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }]],
+      left: [[{ stick: ['KeyW', 'KeyS', 'KeyA', 'KeyD'], c: '#39ff88' }]],
       right: [[{ k: 'KeyQ', l: 'SİLAH', c: '#ffe94a' }], [{ k: 'Space', l: 'ATEŞ', big: true, c: '#ff3b3b' }]],
     },
     modes(save) {

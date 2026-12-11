@@ -287,7 +287,9 @@
       // hareket her durumda (ölüm hariç)
       if (state !== 'respawn' || stateT > 1) {
         const L = host.down('ArrowLeft') || host.down('KeyA'), R = host.down('ArrowRight') || host.down('KeyD');
-        px = RG.clamp(px + ((R ? 1 : 0) - (L ? 1 : 0)) * ship.speed * dt, 30, W - 30);
+        const ax = host.stick ? host.stick('ArrowLeft') : null;
+        const vx = ax ? Math.max(-1, Math.min(1, ax.x * 1.25)) : (R ? 1 : 0) - (L ? 1 : 0);
+        px = RG.clamp(px + vx * ship.speed * dt, 30, W - 30);
       }
       if (state === 'intro') { if (stateT > 1.8) state = 'play'; animate(dt); return; }
       if (state === 'clear') { animate(dt); updateBullets(dt); if (stateT > 2.2) { wave++; setupWave(); } return; }
@@ -603,7 +605,7 @@
     controls: [['← → / A D', 'Hareket'], ['Space', 'Ateş'], ['B / X', 'Bomba']],
     touch: () => ({
       tap: false,
-      left: [[{ dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
+      left: [[{ stick: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
       right: [[{ k: 'KeyB', l: 'BOMBA', c: '#ff3b3b' }], [{ k: 'Space', l: 'ATEŞ', big: true, c: '#39ff88' }]],
     }),
     modes(save) {

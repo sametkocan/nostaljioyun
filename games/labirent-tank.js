@@ -347,8 +347,18 @@
         if (t.bot) ({ fwd, turn, shoot } = botThink(t, dt));
         else {
           const c = ctrls[t.id];
-          fwd = (host.down(c.f) ? 1 : 0) - (host.down(c.b) ? 1 : 0);
-          turn = (host.down(c.r) ? 1 : 0) - (host.down(c.l) ? 1 : 0);
+          const ax = host.stick ? host.stick(c.f) : null;
+          if (ax) {
+            // joystick: tank itilen yöne döner ve o yöne sürer
+            const m = Math.min(1, Math.hypot(ax.x, ax.y));
+            let diff = Math.atan2(ax.y, ax.x) - t.a;
+            diff = Math.atan2(Math.sin(diff), Math.cos(diff));
+            turn = Math.max(-1, Math.min(1, diff * 4));
+            fwd = Math.abs(diff) < 1.2 ? m * Math.cos(diff) : 0;
+          } else {
+            fwd = (host.down(c.f) ? 1 : 0) - (host.down(c.b) ? 1 : 0);
+            turn = (host.down(c.r) ? 1 : 0) - (host.down(c.l) ? 1 : 0);
+          }
           shoot = host.hit(c.s);
         }
         t.a += turn * 3.3 * dt;
@@ -526,10 +536,10 @@
     controls: [['WASD', 'Sür'], ['Space', 'Ateş'], ['Oklar', '2P sür'], ['Enter', '2P ateş']],
     touch: (mode) => mode === '2p' ? {
       leftTitle: '1P', rightTitle: '2P', tap: false,
-      left: [[{ dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }, { k: 'Space', l: 'ATEŞ', c: '#39ff88' }]],
-      right: [[{ k: 'Enter', l: 'ATEŞ', c: '#ff2bd6' }, { dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
+      left: [[{ stick: ['KeyW', 'KeyS', 'KeyA', 'KeyD'], c: '#39ff88' }, { k: 'Space', l: 'ATEŞ', c: '#39ff88' }]],
+      right: [[{ k: 'Enter', l: 'ATEŞ', c: '#ff2bd6' }, { stick: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'], c: '#ff2bd6' }]],
     } : {
-      left: [[{ dpad: ['KeyW', 'KeyS', 'KeyA', 'KeyD'] }]],
+      left: [[{ stick: ['KeyW', 'KeyS', 'KeyA', 'KeyD'], c: '#39ff88' }]],
       right: [[{ k: 'Space', l: 'ATEŞ', big: true, c: '#39ff88' }]],
     },
     modes: [
