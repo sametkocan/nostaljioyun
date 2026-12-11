@@ -105,7 +105,7 @@
     drawPlayer(ctx, p1, t); drawPlayer(ctx, p2, t);
     drawBall(ctx, { x: 180, y: 190 + Math.abs(Math.sin(t * 3)) * -40, rot: t * 4 });
     ctx.restore();
-    RG.text(ctx, 'KAFA TOPU', 160, 28, { size: 26, color: '#ffe94a', glow: '#ffe94a' });
+    RG.text(ctx, 'KAFA TOPU', 116, 26, { size: 24, color: '#ffe94a', glow: '#ffe94a' });
     ctx.restore();
   }
 

@@ -325,6 +325,13 @@
       RG.text(ctx, 'Ses: ' + kit.name, W - 40, 112, { size: 11, color: '#8f87bd', align: 'right', shadow: false });
       if (M.shuffle) RG.text(ctx, 'Renkleri takip et, yerler değişir!', 40, H - 30, { size: 12, color: '#00f0ff', align: 'left' });
       if (M.blind) RG.text(ctx, round > M.blind ? 'IŞIKLAR KAPALI: sadece sesi dinle!' : (M.blind - round + 1) + ' tur sonra ışıklar kapanacak', 40, H - 30, { size: 12, color: '#ff8a1f', align: 'left' });
+      if (M.blind && RG.sound.muted) {
+        // ses kapalıyken bu mod oynanamaz: belirgin uyarı
+        ctx.fillStyle = 'rgba(40,0,10,.9)'; ctx.fillRect(CX - 300, 150, 600, 64);
+        ctx.strokeStyle = '#ff3b5a'; ctx.lineWidth = 3; ctx.strokeRect(CX - 300, 150, 600, 64);
+        RG.text(ctx, '🔇 SES KAPALI', CX, 172, { size: 20, color: '#ff3b5a', glow: '#ff3b5a' });
+        RG.text(ctx, 'Bu mod sesle oynanır • üstteki Ses düğmesiyle sesi aç', CX, 198, { size: 13, color: '#fff' });
+      }
       if (M.reflex && state === 'intro') RG.text(ctx, 'Yanan ışığa hemen bas • ★ altın x3 • ✖ kırmızı tuzağa basma', CX, H - 26, { size: 13, color: '#cfc8ff' });
       if (state === 'over') {
         ctx.fillStyle = 'rgba(0,0,0,' + Math.min(0.75, stateT * 2) + ')'; ctx.fillRect(0, 0, W, H);

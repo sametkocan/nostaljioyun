@@ -448,10 +448,13 @@
 
   Portal.register('mayin-tarlasi', {
     controls: [['Sol tık', 'Aç'], ['Sağ tık', 'Bayrak'], ['Oklar + Space / F', 'Klavye'], ['Q / E', 'Radar / İpucu']],
-    touch: () => ({
+    touch: (mode) => ({
       tap: false,
       left: [[{ dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
-      right: [[{ k: 'KeyG', l: '⚑', c: '#ff3b5a' }, { k: 'KeyQ', l: '📡', c: '#00f0ff' }, { k: 'KeyE', l: '💡', c: '#39ff88' }], [{ k: 'Space', l: 'AÇ', big: true, c: '#ffe94a' }]],
+      // Radar / İpucu sadece Macera'da var; klasik modlarda sadece bayrak
+      right: [mode === 'macera'
+        ? [{ k: 'KeyG', l: '⚑', c: '#ff3b5a' }, { k: 'KeyQ', l: '📡', c: '#00f0ff' }, { k: 'KeyE', l: '💡', c: '#39ff88' }]
+        : [{ k: 'KeyG', l: '⚑', c: '#ff3b5a' }], [{ k: 'Space', l: 'AÇ', big: true, c: '#ffe94a' }]],
     }),
     modes(save) {
       const t = (k) => (save['best_' + k] ? 'Rekor ' + save['best_' + k].toFixed(1) + ' sn' : 'Rekor yok');
@@ -459,7 +462,7 @@
       return [
         { id: 'kolay', label: 'Kolay 9x9', sub: '10 mayın • ' + t('kolay') },
         { id: 'orta', label: 'Orta 16x16', sub: '40 mayın • ' + t('orta') },
-        { id: 'zor', label: 'Zor 30x16', sub: '99 mayın • ' + t('zor') },
+        { id: 'zor', label: 'Zor 30x16', sub: '99 mayın • ' + t('zor'), devices: 'tablet-pc' },
         { id: 'macera', label: 'Macera', sub: '12 bölüm • ★ ' + st + '/36' },
       ];
     },

@@ -195,6 +195,7 @@
     let clickQ = false;
     cv.addEventListener('pointermove', onMove);
     cv.addEventListener('pointerdown', onDown);
+    cv.style.cursor = 'none'; // oyun sırasında fare imleci raketi kapatmasın
 
     let lv = startLv, lives = 3 + up('life'), score = 0, coinsRun = 0;
     let bricks = [], balls = [], caps = [], lasers = [], shots = [], boss = null;
@@ -651,7 +652,7 @@
     setupLevel();
     return {
       update, draw,
-      destroy() { cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerdown', onDown); },
+      destroy() { cv.removeEventListener('pointermove', onMove); cv.removeEventListener('pointerdown', onDown); cv.style.cursor = ''; },
     };
   }
 

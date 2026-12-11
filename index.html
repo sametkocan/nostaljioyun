@@ -25,6 +25,13 @@
       <div class="toolbar">
         <nav class="filters" id="filters" aria-label="Kategoriler"></nav>
         <input id="search" type="search" placeholder="Oyun ara..." autocomplete="off">
+        <select id="sort" aria-label="Sırala" title="Sırala">
+          <option value="oneri">Sırala: Önerilen</option>
+          <option value="yeni">En yeni eklenen</option>
+          <option value="cok">En çok oynadığım</option>
+          <option value="son">Son oynadığım</option>
+          <option value="az">A → Z</option>
+        </select>
       </div>
     </header>
 
@@ -63,7 +70,7 @@
       <div class="touch" id="touch"></div>
     </div>
     <div class="stage-hint">
-      <span class="kb-hint">R: Yeniden başlat • Esc: Duraklat</span>
+      <span class="kb-hint">R (2 kez): Yeniden başlat • Esc: Duraklat</span>
       <span class="rot-hint">📱 Telefonu yan çevirirsen oyun daha büyük görünür</span>
     </div>
   </div>

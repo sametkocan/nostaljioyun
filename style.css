@@ -392,3 +392,33 @@ body.touch-ui .tb-controls, body.touch-ui .kb-hint { display: none; }
 @keyframes newPulse { 50% { filter: brightness(1.35); transform: scale(1.06); } }
 .card.loading { opacity: .7; cursor: progress; }
 @media (max-width: 520px) { .card .new-badge { font-size: 9px; padding: 2px 4px; top: 5px; left: 5px; } }
+
+/* Sıralama seçimi */
+#sort {
+  background: #0c0a1a; color: var(--text); border: 2px solid var(--line);
+  padding: 7px 8px; font-size: 13px; outline: none; box-shadow: 3px 3px 0 #000; cursor: pointer;
+}
+#sort:focus { border-color: var(--pink); }
+
+/* Yeniden başlatma onayı vb. kısa bildirim */
+.toast {
+  position: absolute; left: 50%; top: 14px; transform: translate(-50%, -8px); z-index: 8;
+  background: rgba(7,6,15,.92); color: var(--yellow); border: 2px solid var(--yellow);
+  padding: 8px 14px; font-size: 14px; font-weight: bold; letter-spacing: .5px; text-align: center;
+  box-shadow: 3px 3px 0 #000; pointer-events: none; opacity: 0; transition: opacity .15s, transform .15s;
+  max-width: 90%;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 560px) {
+  /* Telefonda uzun oyun adları iki satıra insin, kesilmesin */
+  .card h3 {
+    white-space: normal; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    line-height: 1.25; min-height: 2.5em; overflow: hidden;
+  }
+  /* Kategori şeridi kayıyorsa kenarlar solar */
+  .filters.more-r { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
+  .filters.more-l { -webkit-mask-image: linear-gradient(90deg, transparent, #000 18%); mask-image: linear-gradient(90deg, transparent, #000 18%); }
+  .filters.more-l.more-r { -webkit-mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); mask-image: linear-gradient(90deg, transparent, #000 15%, #000 85%, transparent); }
+  #sort { width: 100%; font-size: 15px; }
+}

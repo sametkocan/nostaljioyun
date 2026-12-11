@@ -123,6 +123,15 @@
     set(id, obj) { try { localStorage.setItem('retroarcade.' + id, JSON.stringify(obj)); } catch (e) { /* gizli mod */ } },
   };
   RG.store = store;
+  /** portal geneli bilgiler: oyun başına açılma sayısı ve son açılma zamanı */
+  const meta = {
+    all() { try { return JSON.parse(localStorage.getItem('retroarcade._meta')) || {}; } catch (e) { return {}; } },
+    played(id) {
+      const m = this.all(), o = m[id] || { n: 0, t: 0 };
+      o.n++; o.t = Date.now(); m[id] = o;
+      try { localStorage.setItem('retroarcade._meta', JSON.stringify(m)); } catch (e) { /* gizli mod */ }
+    },
+  };
 
   /* ---------------- Ses: Web Audio ile sentez ---------------- */
   const Sound = {
@@ -247,14 +256,34 @@
       window.addEventListener('keyup', (ev) => this.onKey(ev, false));
       window.addEventListener('blur', () => { keys.down.clear(); if (this.current) this.setPaused(true); });
       window.addEventListener('resize', () => { this.fit(); this.paintLocks(); });
-      window.addEventListener('popstate', () => { if (this.current && location.hash.indexOf('#oyun=') !== 0) this.close(true); });
+      // geri/ileri tuşu ya da adres çubuğunda #oyun=... değişince
+      window.addEventListener('popstate', () => {
+        const mm = location.hash.match(/^#oyun=([\w-]+)/);
+        if (mm) this.openFromLink(mm[1]);
+        else if (this.current) this.close(true);
+      });
       // URL'de #oyun=id varsa doğrudan aç (paylaşılabilir link)
       const m = location.hash.match(/^#oyun=([\w-]+)/);
-      if (m) this.waitAndOpen(m[1]);
+      if (m) this.openFromLink(m[1]);
     },
 
-    waitAndOpen(id) {
-      this.load(id).then(() => { if (this.impls[id] && !this.current) this.open(id); });
+    /** linkten oyun aç: cihaz kilidine bakar, açık başka oyun varsa ona geçer */
+    openFromLink(id) {
+      const e = this.entries.find((x) => x.id === id);
+      if (!e) return;
+      if (this.current && this.current.id === id) return;
+      if (this.deviceLock(e)) {
+        if (this.current) this.close(true);
+        history.replaceState(null, '', location.pathname + location.search);
+        const card = document.querySelector('.card[data-id="' + id + '"]');
+        if (card) { card.scrollIntoView({ block: 'center' }); this.tryOpen(id, card); }
+        return;
+      }
+      this.load(id).then(() => {
+        if (!this.impls[id] || (this.current && this.current.id === id)) return;
+        if (this.current) this.close(true);
+        this.open(id);
+      });
     },
 
     /* ---------- Tembel yükleme ---------- */
@@ -285,6 +314,7 @@
     filter: 'Tümü', query: '',
     buildFilters() {
       const nav = document.getElementById('filters');
+      const keepX = nav.scrollLeft;
       nav.innerHTML = '';
       for (const c of this.CATEGORIES) {
         const b = document.createElement('button');
@@ -293,8 +323,48 @@
         b.onclick = () => { this.filter = c; this.buildFilters(); this.applyFilter(); };
         nav.appendChild(b);
       }
+      nav.scrollLeft = keepX;
       const search = document.getElementById('search');
       search.oninput = () => { this.query = search.value.toLocaleLowerCase('tr'); this.applyFilter(); };
+      const sort = document.getElementById('sort');
+      if (sort) {
+        sort.value = this.sortBy;
+        sort.onchange = () => {
+          this.sortBy = sort.value;
+          try { localStorage.setItem('retroarcade.sort', this.sortBy); } catch (e) { /* gizli mod */ }
+          this.applySort();
+        };
+      }
+      // telefonda kategori şeridi kayıyorsa kenarda solma efekti (kaydırılabildiğini gösterir)
+      const edge = () => {
+        const more = nav.scrollWidth > nav.clientWidth + 4;
+        nav.classList.toggle('more-r', more && nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 4);
+        nav.classList.toggle('more-l', more && nav.scrollLeft > 4);
+      };
+      if (!nav._edge) {
+        nav._edge = true;
+        nav.addEventListener('scroll', edge, { passive: true });
+        window.addEventListener('resize', edge);
+      }
+      requestAnimationFrame(edge);
+    },
+    sortBy: (function () { try { return localStorage.getItem('retroarcade.sort') || 'oneri'; } catch (e) { return 'oneri'; } })(),
+    /** kartları seçilen sıraya dizer (oneri: yeni rozetliler önce, sonra liste sırası) */
+    applySort() {
+      const grid = document.getElementById('grid');
+      const idx = {}; this.entries.forEach((e, i) => { idx[e.id] = i; });
+      const m = meta.all(), by = this.sortBy;
+      const cards = Array.from(grid.querySelectorAll('.card[data-id]'));
+      const ent = (c) => this.entries[idx[c.dataset.id]];
+      const key = {
+        oneri: (a, b) => ((ent(b).yeni ? 1 : 0) - (ent(a).yeni ? 1 : 0)) || idx[a.dataset.id] - idx[b.dataset.id],
+        yeni: (a, b) => idx[b.dataset.id] - idx[a.dataset.id],
+        az: (a, b) => ent(a).title.localeCompare(ent(b).title, 'tr'),
+        cok: (a, b) => ((m[b.dataset.id] || {}).n || 0) - ((m[a.dataset.id] || {}).n || 0) || idx[a.dataset.id] - idx[b.dataset.id],
+        son: (a, b) => ((m[b.dataset.id] || {}).t || 0) - ((m[a.dataset.id] || {}).t || 0) || idx[a.dataset.id] - idx[b.dataset.id],
+      }[by] || null;
+      if (!key) return;
+      cards.sort(key).forEach((c) => grid.appendChild(c));
     },
     applyFilter() {
       let shown = 0;
@@ -345,17 +415,7 @@
         grid.appendChild(card);
         this.drawCover(card, e.id, 0);
       }
-      // Yer tutucu "yakında" kartları (hedef: en az 40 oyun)
-      const soon = Math.max(0, Math.min(3, 40 - this.entries.length));
-      for (let i = 0; i < soon; i++) {
-        const c = document.createElement('div');
-        c.className = 'card soon';
-        c.innerHTML = '<canvas width="320" height="200"></canvas><div class="info"><h3>Yakında...</h3><div class="tags"><span class="tag">Yeni oyun</span></div><div class="stat none">&nbsp;</div></div>';
-        const cx = c.querySelector('canvas').getContext('2d');
-        cx.fillStyle = '#0b0918'; cx.fillRect(0, 0, 320, 200);
-        RG.text(cx, '?', 160, 100, { size: 80, color: '#3a2c74' });
-        grid.appendChild(c);
-      }
+      this.applySort();
       this.paintLocks();
       this.applyFilter();
     },
@@ -412,6 +472,7 @@
     },
     refreshCards() {
       document.querySelectorAll('.card[data-id]').forEach((c) => { if (this.impls[c.dataset.id]) this.paintCard(c, c.dataset.id); });
+      if (this.sortBy === 'cok' || this.sortBy === 'son') this.applySort();
     },
 
     /* ---------- Oyun sahnesi ---------- */
@@ -419,7 +480,7 @@
       this.canvas = document.getElementById('game-canvas');
       this.ctx = this.canvas.getContext('2d');
       document.getElementById('btn-home').onclick = () => this.close();
-      document.getElementById('btn-restart').onclick = (ev) => { ev.currentTarget.blur(); this.restart(); };
+      document.getElementById('btn-restart').onclick = (ev) => { ev.currentTarget.blur(); this.askRestart(); };
       document.getElementById('btn-mode').onclick = (ev) => { ev.currentTarget.blur(); this.showModes(); };
       const snd = document.getElementById('btn-sound');
       const paint = () => {
@@ -449,10 +510,19 @@
         const req = de.requestFullscreen ? de.requestFullscreen({ navigationUI: 'hide' }) : de.webkitRequestFullscreen();
         // telefonda yan çevirmeyi dene (desteklenmezse sessizce geç)
         Promise.resolve(req).then(() => {
+          // Chrome/Edge: kısa Esc oyunu duraklatsın, tam ekrandan çıkmak için Esc basılı tutulur
+          if (navigator.keyboard && navigator.keyboard.lock) navigator.keyboard.lock(['Escape']).catch(() => {});
           if (screen.orientation && screen.orientation.lock && this.touchOn()) screen.orientation.lock('landscape').catch(() => {});
         }).catch(() => {});
       };
-      document.addEventListener('fullscreenchange', () => this.fit());
+      document.addEventListener('fullscreenchange', () => {
+        this.fit();
+        if (!document.fullscreenElement) {
+          if (navigator.keyboard && navigator.keyboard.unlock) navigator.keyboard.unlock();
+          const cur = this.current;
+          if (cur && cur.inst && !cur.paused) this.setPaused(true);
+        }
+      });
       // oyun alanına dokununca (ör. "Space / Enter: devam" ekranları) tanımlı tuşu bas
       this.canvas.addEventListener('pointerdown', (ev) => {
         if (ev.pointerType === 'mouse') return;
@@ -702,6 +772,7 @@
       if (!impl || !entry) return;
       Sound.init();
       if (location.hash !== '#oyun=' + id) history.pushState(null, '', '#oyun=' + id);
+      meta.played(id);
       this.current = { id, impl, entry, inst: null, mode: null, paused: false };
       document.getElementById('home').hidden = true;
       document.getElementById('stage').hidden = false;
@@ -741,10 +812,11 @@
       modes.forEach((m, i) => {
         const b = document.createElement('button');
         b.className = 'mode-btn';
-        b.disabled = !!m.locked;
+        const devLock = m.devices && this.deviceLock({ devices: m.devices });
+        b.disabled = !!m.locked || !!devLock;
         b.innerHTML = '<span></span><small></small>';
-        b.firstChild.textContent = (m.locked ? '🔒 ' : '') + m.label;
-        b.lastChild.textContent = m.sub || '';
+        b.firstChild.textContent = (m.locked ? '🔒 ' : devLock ? '📵 ' : '') + m.label;
+        b.lastChild.textContent = devLock ? 'Telefonda kapalı • tablet veya bilgisayardan oyna' : m.sub || '';
         b.onclick = () => { Sound.play('click'); this.start(m.id); };
         list.appendChild(b);
         if (i === 0) setTimeout(() => b.focus(), 0);
@@ -776,6 +848,8 @@
         setMode: (m) => setTimeout(() => self.start(m), 0),
         modes: () => self.getModes(),
       };
+      cur.t0 = performance.now();
+      this.restartAsk = 0; this.toast('');
       cur.inst = cur.impl.create(host);
     },
     restart() {
@@ -783,6 +857,32 @@
       if (!cur) return;
       if (cur.impl.modes && cur.mode == null) return this.showModes();
       this.start(cur.mode);
+    },
+    /** yeniden başlatma: ilk basışta uyarı, 2.5 sn içinde ikinci basışta başlat.
+        Oyun 5 sn'den kısa süredir açıksa (ör. hemen tekrar dene) onay sormaz. */
+    restartAsk: 0,
+    askRestart() {
+      const cur = this.current;
+      if (!cur) return;
+      const now = performance.now();
+      if (!cur.inst || now - (cur.t0 || 0) < 5000 || (this.restartAsk && now - this.restartAsk < 2500)) {
+        this.restartAsk = 0; this.toast('');
+        return this.restart();
+      }
+      this.restartAsk = now;
+      this.toast(this.touchOn() ? 'Baştan başlamak için ↻ düğmesine tekrar bas' : 'Baştan başlamak için R\'ye tekrar bas', 2500);
+    },
+    toast(msg, ms) {
+      let el = document.getElementById('toast');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'toast'; el.className = 'toast';
+        document.getElementById('stage-wrap').appendChild(el);
+      }
+      clearTimeout(this._toastT);
+      el.textContent = msg || '';
+      el.classList.toggle('on', !!msg);
+      if (msg) this._toastT = setTimeout(() => el.classList.remove('on'), ms || 2500);
     },
     setPaused(p) {
       const cur = this.current;
@@ -818,7 +918,7 @@
       if (isDown) {
         Sound.init();
         if (code === 'Escape') { if (this.current.inst) this.setPaused(!this.current.paused); return; }
-        if (code === 'KeyR' && !ev.repeat && this.current.inst) { this.restart(); return; }
+        if (code === 'KeyR' && !ev.repeat && this.current.inst) { this.askRestart(); return; }
         if (!keys.down.has(code)) keys.hit.add(code);
         keys.down.add(code);
       } else keys.down.delete(code);
