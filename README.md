@@ -35,6 +35,11 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 | Hava Hokeyi Arena (10 rakipli lig, 6 masa, 7 gol) | 1P / 2P | WASD — 2P: Oklar • Fare / parmakla sürükle |
 | Neon Pong (12 rakipli lig, 6 güç küresi, sonsuz Duvar Ralli) | 1P / 2P | W S — 2P: ↑ ↓ • Fare / parmakla sürükle |
 | Sumo Ringi (2-4 kişi + botlar, 5 ring, 10 aşamalı turnuva) | 1P - 4P | 1P W • 2P ↑ • 3P I • 4P Num8 / P • basılı tut: güçlü atılış |
+| Çatı Keskin Nişancıları (sallanan nişancılar, 5 çatı, 4 silah, 10 aşamalı kariyer) | 1P / 2P | 1P W zıpla, E ateş (tut-bırak) • 2P ↑, Enter |
+| Okçuluk Düellosu (tepeli arazi, rüzgar, 12 bölümlük sefer) | 1P / 2P | 1P W/S açı, Space ger-bırak • 2P ↑/↓, Enter • fare: geri çek-bırak |
+| Kılıç Düellosu (üst/alt gard, aldatma, kusursuz kontra, 10 rakip) | 1P / 2P | 1P A/D, W/S, F • 2P ←/→, ↑/↓, Enter |
+| El Çekmece (vur / çek, çalım, erken çekme cezası, lig + sonsuz savunma) | 1P / 2P | 1P W vur, S çek • 2P ↑ vur, ↓ çek |
+| Vahşi Batı Düellosu (sahte işaretler, 10 kanun kaçağı, refleks testi) | 1P / 2P | 1P Space • 2P Enter |
 
 ### Telefon / Tablet / PC
 
