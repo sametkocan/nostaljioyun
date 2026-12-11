@@ -677,6 +677,7 @@
       }[by] || null;
       if (!key) return;
       cards.sort(key).forEach((c) => grid.appendChild(c));
+      grid.querySelectorAll('.card.soon').forEach((c) => grid.appendChild(c)); // "Yakında" kartları hep en sonda
     },
     applyFilter() {
       let shown = 0;
@@ -689,6 +690,8 @@
         card.hidden = !(okCat && okQ);
         if (!card.hidden) shown++;
       });
+      // "Yakında" kartları sadece filtresiz tam listede görünür
+      document.querySelectorAll('.card.soon').forEach((c) => { c.hidden = this.filter !== 'Tümü' || !!this.query; });
       const empty = document.getElementById('empty');
       empty.hidden = shown > 0;
       empty.textContent = this.filter === '★ Favoriler' ? 'Henüz favori yok. Kartlardaki ☆ işaretine dokunarak ekleyebilirsin.' : 'Bu filtrede oyun yok.';
@@ -794,6 +797,17 @@
         card.onmouseleave = () => { cancelAnimationFrame(raf); this.drawCover(card, e.id, 0); };
         grid.appendChild(card);
         this.drawCover(card, e.id, 0);
+      }
+      // Yer tutucu "Yakında" kartları: her zaman 3 tane, listenin sonunda
+      const soon = 3;
+      for (let i = 0; i < soon; i++) {
+        const c = document.createElement('div');
+        c.className = 'card soon';
+        c.innerHTML = '<canvas width="320" height="200"></canvas><div class="info"><h3>Yakında...</h3><div class="tags"><span class="tag">Yeni oyun</span></div><div class="stat none">&nbsp;</div></div>';
+        const cx = c.querySelector('canvas').getContext('2d');
+        cx.fillStyle = '#0b0918'; cx.fillRect(0, 0, 320, 200);
+        RG.text(cx, '?', 160, 100, { size: 80, color: '#3a2c74' });
+        grid.appendChild(c);
       }
       this.applySort();
       this.paintLocks();
