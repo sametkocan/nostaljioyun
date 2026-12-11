@@ -63,8 +63,42 @@
   /** Dokunmatik tuşlar açıkken oyun içi klavye ipuçlarını dokunmaya çevirir
       ("Space / Enter: Tekrar" -> "Dokun: Tekrar", "R: tekrar" -> "↻: tekrar"). */
   RG.touchUI = false; RG.tapOK = false;
+  /** dokunulabilir alanlar: oyun her karede çizdiği menü öğesi için RG.hot(x, y, w, h, fn) der;
+      oyun alanına dokunulunca / tıklanınca o öğenin fn'i çalışır (dükkan, harita, görev listesi). */
+  RG.hots = [];
+  RG.hot = function (x, y, w, h, fn) { RG.hots.push([x, y, w, h, fn]); };
+  /** öğe zaten seçiliyse onayla (tuşa bas), değilse seç: dükkanlarda "seç, tekrar dokun: al" */
+  RG.pickOrPress = function (isSel, select, code) { return () => { if (isSel()) RG.press(code || 'Space'); else select(); }; };
+  /** renk körü modu: renkli parçalarda şekil çizen oyunlar bunu okur */
+  RG.cbMode = (function () { try { return localStorage.getItem('retroarcade._cb') === '1'; } catch (e) { return false; } })();
+  /** renk körü işareti: i. renk için ayırt edilir şekil (daire içinde) */
+  RG.cbMark = function (ctx, i, x, y, r, col) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.fillStyle = col || 'rgba(0,0,0,.6)'; ctx.strokeStyle = col || 'rgba(0,0,0,.6)'; ctx.lineWidth = Math.max(1.5, r * 0.22);
+    const k = r * 0.55;
+    ctx.beginPath();
+    switch (((i % 8) + 8) % 8) {
+      case 0: ctx.arc(0, 0, k * 0.55, 0, 7); ctx.fill(); break;                                   // nokta
+      case 1: ctx.moveTo(-k, 0); ctx.lineTo(k, 0); ctx.stroke(); break;                           // yatay çizgi
+      case 2: ctx.moveTo(0, -k); ctx.lineTo(k, k * 0.8); ctx.lineTo(-k, k * 0.8); ctx.closePath(); ctx.fill(); break; // üçgen
+      case 3: ctx.rect(-k * 0.7, -k * 0.7, k * 1.4, k * 1.4); ctx.fill(); break;                   // kare
+      case 4: ctx.moveTo(-k, -k); ctx.lineTo(k, k); ctx.moveTo(k, -k); ctx.lineTo(-k, k); ctx.stroke(); break; // çarpı
+      case 5: ctx.moveTo(-k, 0); ctx.lineTo(k, 0); ctx.moveTo(0, -k); ctx.lineTo(0, k); ctx.stroke(); break;   // artı
+      case 6: ctx.arc(0, 0, k * 0.8, 0, 7); ctx.stroke(); break;                                  // halka
+      default: ctx.moveTo(0, -k); ctx.lineTo(k, 0); ctx.lineTo(0, k); ctx.lineTo(-k, 0); ctx.closePath(); ctx.fill(); // elmas
+    }
+    ctx.restore();
+  };
   RG.touchText = function (str) {
-    if (typeof str !== 'string' || str.indexOf(':') < 0) return str;
+    if (typeof str !== 'string') return str;
+    if (RG.hots.length) {
+      // dokunulabilir menü (dükkan, harita): "Oklar: seç • Space: satın al" -> "Dokun: seç • Tekrar dokun: satın al"
+      str = str.replace(/(?:Oklar|↑\s*↓|←\s*→)(?:\s*\/\s*(?:tık|dokun))?\s*:?\s*seç/g, 'Dokun: seç')
+        .replace(/←\s*→\s*gemi/g, 'gemiye dokun')
+        .replace(/(?:Space|Enter)(?:\s*\/\s*(?:Space|Enter|tık|tekrar dokun))*\s*:?\s*(?=satın al|al\b|kullan|giy|oyna|başla)/g, 'Tekrar dokun: ');
+    }
+    if (str.indexOf(':') < 0) return str;
     if (RG.tapOK) str = str.replace(/(?:Space|Enter)(?:\s*\/\s*(?:Space|Enter|tık|dokun|tekrar dokun))*\s*:\s*/g, (m) => (/Enter|dokun/.test(m) ? 'Dokun: ' : m));
     return str.replace(/(^|•\s*)R: /g, '$1↻: ');
   };
@@ -141,9 +175,31 @@
     played(id) {
       const m = this.all(), o = m[id] || { n: 0, t: 0 };
       o.n++; o.t = Date.now(); m[id] = o;
-      try { localStorage.setItem('retroarcade._meta', JSON.stringify(m)); } catch (e) { /* gizli mod */ }
+      this.write(m);
+    },
+    write(m) { try { localStorage.setItem('retroarcade._meta', JSON.stringify(m)); } catch (e) { /* gizli mod */ } },
+    set(id, key, val) {
+      const m = this.all(), o = m[id] || { n: 0, t: 0 };
+      if (o[key] === val) return;
+      o[key] = val; m[id] = o; this.write(m);
     },
   };
+  RG.meta = meta;
+  /** bir oyunun toplanan yıldızı: mod açıklamalarındaki "★ 12/36" toplamları ya da ★★☆ üçlüleri sayılır */
+  function starsOf(impl, save) {
+    if (!impl || !impl.modes) return 0;
+    let ms;
+    try { ms = typeof impl.modes === 'function' ? impl.modes(save) : impl.modes; } catch (e) { return 0; }
+    let tot = 0, tri = 0, hasTot = false;
+    for (const m of ms || []) {
+      const t = (m.label || '') + ' ' + (m.sub || '');
+      const mm = t.match(/★\s*(\d+)\s*\/\s*\d+/);
+      if (mm) { hasTot = true; tot += +mm[1]; continue; }
+      const tr = t.match(/[★☆]{3}/);
+      if (tr) tri += (tr[0].match(/★/g) || []).length;
+    }
+    return hasTot ? tot + tri : tri;
+  }
 
   /* ---------------- Ses: Web Audio ile sentez ---------------- */
   const Sound = {
@@ -173,6 +229,7 @@
       this.muted = m;
       localStorage.setItem('retroarcade.muted', m ? '1' : '0');
       if (this.master) this.master.gain.value = this.gainNow();
+      if (typeof Music !== 'undefined') Music.applyGain();
     },
     setVol(v) {
       this.vol = RG.clamp(v, 0, 1);
@@ -213,6 +270,112 @@
       if (fx) fx(this);
     },
   };
+  /* ---------------- Müzik: her oyuna kendi küçük chiptune döngüsü ----------------
+     Oyunun kimliğinden (id) tohumlanan rastgele üretici ile ton, tempo, akor dizisi ve
+     melodi seçilir; aynı oyun hep aynı şarkıyı çalar. Ayrı aç/kapat + ses seviyesi. */
+  const Music = {
+    on: localStorage.getItem('retroarcade._music') !== '0',
+    vol: (function () { const v = parseFloat(localStorage.getItem('retroarcade._mvol')); return isNaN(v) ? 0.6 : RG.clamp(v, 0, 1); })(),
+    g: null, timer: 0, step: 0, nextT: 0, song: null, playing: false,
+    ensure() {
+      if (!Sound.ac) return false;
+      if (!this.g) { this.g = Sound.ac.createGain(); this.g.connect(Sound.ac.destination); }
+      this.applyGain();
+      return true;
+    },
+    level() { return this.on && !Sound.muted ? 0.13 * this.vol : 0; },
+    applyGain() { if (this.g) this.g.gain.setTargetAtTime(this.level(), Sound.ac.currentTime, 0.05); },
+    setVol(v) {
+      this.vol = RG.clamp(v, 0, 1);
+      try { localStorage.setItem('retroarcade._mvol', String(this.vol)); } catch (e) { /* gizli mod */ }
+      this.applyGain();
+    },
+    setOn(b) {
+      this.on = b;
+      try { localStorage.setItem('retroarcade._music', b ? '1' : '0'); } catch (e) { /* gizli mod */ }
+      this.applyGain();
+    },
+    compose(id, tags) {
+      let h = 2166136261;
+      for (let i = 0; i < id.length; i++) { h ^= id.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const rnd = () => { h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909); return ((h ^= h >>> 16) >>> 0) / 4294967296; };
+      const pick = (a) => a[Math.floor(rnd() * a.length)];
+      const calm = tags.indexOf('Zeka') >= 0 || tags.indexOf('Strateji') >= 0;
+      const fast = tags.indexOf('Aksiyon') >= 0 || tags.indexOf('Refleks') >= 0;
+      const bpm = calm ? 84 + Math.floor(rnd() * 20) : fast ? 128 + Math.floor(rnd() * 24) : 108 + Math.floor(rnd() * 20);
+      const scale = pick(calm ? [[0, 2, 4, 7, 9], [0, 2, 4, 5, 7, 9, 11]] : [[0, 2, 3, 5, 7, 8, 10], [0, 2, 3, 5, 7, 9, 10], [0, 2, 4, 5, 7, 9, 11]]);
+      const root = 45 + Math.floor(rnd() * 8);
+      const prog = pick([[0, 5, 3, 4], [0, 3, 4, 4], [0, 5, 6, 4], [0, 4, 5, 3], [0, 0, 3, 4]]);
+      const deg = (d) => scale[((d % scale.length) + scale.length) % scale.length] + 12 * Math.floor(d / scale.length);
+      // 8 ölçü x 8 sekizlik melodi (rastgele yürüyüş, bazı boşluklarla)
+      const mel = [];
+      let pos = 4;
+      for (let i = 0; i < 64; i++) {
+        if (i % 32 >= 24 && i % 8 >= 6) { mel.push(null); continue; }
+        if (rnd() < (calm ? 0.35 : 0.22)) { mel.push(null); continue; }
+        pos = RG.clamp(pos + pick([-2, -1, -1, 0, 1, 1, 2, 3, -3]), 0, scale.length * 2);
+        mel.push(pos);
+      }
+      // ikinci yarı ilk yarının hafif değişmiş tekrarı (akılda kalsın)
+      for (let i = 32; i < 64; i++) if (i % 8 < 5 && mel[i - 32] != null) mel[i] = mel[i - 32];
+      return {
+        dt: 60 / bpm / 2, root, prog, mel, deg, calm,
+        lead: pick(['square', 'triangle', 'square']), arp: !calm || rnd() < 0.5, drums: !calm,
+      };
+    },
+    note(type, midi, t, dur, v) {
+      const ac = Sound.ac, o = ac.createOscillator(), g = ac.createGain();
+      o.type = type; o.frequency.value = 440 * Math.pow(2, (midi - 69) / 12);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(v, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g); g.connect(this.g);
+      o.start(t); o.stop(t + dur + 0.02);
+    },
+    hat(t, v) {
+      const ac = Sound.ac, src = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+      src.buffer = Sound.noiseBuf; f.type = 'highpass'; f.frequency.value = 7000;
+      g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04);
+      src.connect(f); f.connect(g); g.connect(this.g);
+      src.start(t, Math.random() * 0.5); src.stop(t + 0.06);
+    },
+    schedule(step, t) {
+      const S = this.song, i = step % 64, bar = Math.floor(i / 8), beat = i % 8;
+      const chord = S.prog[bar % 4];
+      if (beat % 2 === 0) this.note('triangle', S.root - 12 + S.deg(chord), t, S.dt * 1.8, 0.5);
+      if (S.arp) this.note('square', S.root + 12 + S.deg(chord + [0, 2, 4, 2][beat % 4]), t, S.dt * 0.8, 0.07);
+      const m = S.mel[i];
+      if (m != null) this.note(S.lead, S.root + 12 + S.deg(m), t, S.dt * (S.calm ? 1.8 : 1.1), 0.16);
+      if (S.drums) {
+        if (beat % 2 === 1) this.hat(t, 0.12);
+        if (beat === 0 || beat === 4) this.note('sine', 36, t, 0.12, 0.6);
+      }
+    },
+    play(id, tags) {
+      if (!this.ensure()) return;
+      if (!this.song || this.song.id !== id) { this.song = this.compose(id, tags || []); this.song.id = id; this.step = 0; }
+      this.resume();
+    },
+    resume() {
+      if (!this.song || !this.ensure()) return;
+      clearInterval(this.timer);
+      this.nextT = Sound.ac.currentTime + 0.08;
+      this.timer = setInterval(() => this.tick(), 30);
+      this.playing = true;
+    },
+    tick() {
+      const ac = Sound.ac;
+      if (!ac || !this.song) return;
+      if (this.nextT < ac.currentTime - 0.05) this.nextT = ac.currentTime + 0.03; // sekme arka plandaydı: geçmişi çalma
+      while (this.nextT < ac.currentTime + 0.15) {
+        if (this.level() > 0) this.schedule(this.step, this.nextT);
+        this.nextT += this.song.dt; this.step++;
+      }
+    },
+    stop() { clearInterval(this.timer); this.timer = 0; this.playing = false; },
+  };
+  RG.music = Music;
+
   const SFX = {
     jump: (s) => s.tone({ type: 'square', f0: 260, f1: 720, dur: 0.13, vol: 0.12 }),
     flip: (s) => s.tone({ type: 'triangle', f0: 520, f1: 180, dur: 0.12, vol: 0.2 }),
@@ -252,9 +415,10 @@
   };
 
   /* ---------------- Portal ---------------- */
+  RG.press = (code) => keys.hit.add(code);
   const Portal = (window.Portal = {
     entries: [], impls: {}, current: null,
-    CATEGORIES: ['Tümü', '📱 Mobil', '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Zeka', 'Beceri', 'Spor'],
+    CATEGORIES: ['Tümü', '★ Favoriler', '📱 Mobil', '2 Kişilik', 'Aksiyon', 'Refleks', 'Strateji', 'Zeka', 'Beceri', 'Spor'],
 
     /** registry.js bu fonksiyonla oyun listesini verir */
     list(entries) { this.entries = entries; },
@@ -316,8 +480,9 @@
       const btn = document.getElementById('btn-settings'), box = document.getElementById('settings');
       if (!btn || !box) return;
       btn.onclick = () => { this.renderSettings(); box.hidden = false; };
-      box.addEventListener('click', (ev) => { if (ev.target === box) box.hidden = true; });
-      window.addEventListener('keydown', (ev) => { if (ev.code === 'Escape' && !box.hidden) box.hidden = true; });
+      const hide = () => { box.hidden = true; this.keyCapture = null; };
+      box.addEventListener('click', (ev) => { if (ev.target === box) hide(); });
+      window.addEventListener('keydown', (ev) => { if (ev.code === 'Escape' && !box.hidden && !this.keyCapture) hide(); });
     },
     renderSettings() {
       const box = document.getElementById('settings');
@@ -333,11 +498,17 @@
         '<p>Yıldızlar, rekorlar, jetonlar ve yükseltmeler sadece bu tarayıcıda saklanır. Yedeği indirip başka cihazda ya da tarayıcı verisi silinince geri yükleyebilirsin.</p>' +
         '<div class="row"><button class="btn" id="set-exp">⬇ Yedeği indir</button><button class="btn" id="set-imp">⬆ Yedeği yükle</button><input type="file" id="set-file" accept=".json,application/json" hidden></div>' +
         '<p class="msg" id="set-msg"></p></section>' +
+        '<section><h3>⌨ Tuş değiştir</h3>' +
+        '<p>Aynı klavyede 2 kişi oynarken bazı tuşlar birlikte algılanmıyorsa ya da başka tuş istiyorsan: önce basacağın tuşa, sonra onun yerine geçeceği oyun tuşuna bas.</p>' +
+        '<div class="row"><button class="btn" id="set-key-add">+ Tuş eşle</button><span class="msg" id="set-key-msg"></span></div>' +
+        '<ul class="keymap" id="set-keys"></ul></section>' +
+        '<section><h3>🎨 Görünüm</h3>' +
+        '<label class="row"><input type="checkbox" id="set-cb"> Renk körü modu (renkli toplar, ışıklar ve bloklar üstünde şekil/desen)</label></section>' +
         '<section><h3>🗑 Oyun ilerlemesini sıfırla</h3>' +
         '<div class="row"><select id="set-game">' + opts + '</select><button class="btn danger" id="set-reset">Sıfırla</button></div>' +
         '<p class="msg" id="set-rmsg"></p></section></div>';
       box.querySelectorAll('#set-game option').forEach((o, i) => { o.textContent = this.entries[i].title; });
-      box.querySelector('.modal-x').onclick = () => { box.hidden = true; };
+      box.querySelector('.modal-x').onclick = () => { box.hidden = true; this.keyCapture = null; };
       const vol = box.querySelector('#set-vol'), vv = box.querySelector('#set-vol-v');
       vol.value = Math.round(Sound.vol * 100); vv.textContent = vol.value + '%';
       vol.oninput = () => { Sound.init(); Sound.setVol(vol.value / 100); vv.textContent = vol.value + '%'; };
@@ -382,6 +553,38 @@
         rd.readAsText(f);
         file.value = '';
       };
+      // tuş eşleme
+      const kl = box.querySelector('#set-keys'), kmsg = box.querySelector('#set-key-msg');
+      const nice = (c) => c.replace(/^Key/, '').replace(/^Digit/, '').replace(/^Arrow(Up|Down|Left|Right)$/, (m, d) => ({ Up: '↑', Down: '↓', Left: '←', Right: '→' })[d]).replace(/^Numpad/, 'Num');
+      const paintKeys = () => {
+        kl.innerHTML = '';
+        for (const from in this.keymap) {
+          const li = document.createElement('li');
+          li.innerHTML = '<kbd></kbd> → <kbd></kbd> <button class="btn" title="Sil">✕</button>';
+          li.querySelectorAll('kbd')[0].textContent = nice(from);
+          li.querySelectorAll('kbd')[1].textContent = nice(this.keymap[from]);
+          li.querySelector('button').onclick = () => { delete this.keymap[from]; saveKeys(); paintKeys(); };
+          kl.appendChild(li);
+        }
+      };
+      const saveKeys = () => { try { localStorage.setItem('retroarcade._keymap', JSON.stringify(this.keymap)); } catch (e) { /* gizli mod */ } };
+      paintKeys();
+      box.querySelector('#set-key-add').onclick = (ev) => {
+        ev.currentTarget.blur();
+        let from = null;
+        kmsg.textContent = '1) Kullanmak istediğin tuşa bas...';
+        this.keyCapture = (code) => {
+          if (code === 'Escape') { this.keyCapture = null; kmsg.textContent = 'İptal edildi.'; return; }
+          if (!from) { from = code; kmsg.textContent = '2) ' + nice(code) + ' hangi oyun tuşu gibi davransın? O tuşa bas...'; return; }
+          this.keyCapture = null;
+          if (from === code) { kmsg.textContent = 'Aynı tuş, değişiklik yok.'; return; }
+          this.keymap[from] = code; saveKeys(); paintKeys();
+          kmsg.textContent = '✔ ' + nice(from) + ' artık ' + nice(code) + ' gibi çalışır.';
+        };
+      };
+      const cb = box.querySelector('#set-cb');
+      cb.checked = RG.cbMode;
+      cb.onchange = () => { RG.cbMode = cb.checked; try { localStorage.setItem('retroarcade._cb', cb.checked ? '1' : '0'); } catch (e) { /* gizli mod */ } this.refreshCards(); };
       const sel = box.querySelector('#set-game'), rb = box.querySelector('#set-reset'), rmsg = box.querySelector('#set-rmsg');
       let armed = '';
       sel.onchange = () => { armed = ''; rb.textContent = 'Sıfırla'; };
@@ -480,12 +683,74 @@
       document.querySelectorAll('.card[data-id]').forEach((card) => {
         const e = this.entries.find((x) => x.id === card.dataset.id);
         const okCat = this.filter === 'Tümü' || e.tags.indexOf(this.filter) >= 0 ||
-          (this.filter === '📱 Mobil' && /mobil|tablet/.test(e.devices || ''));
+          (this.filter === '📱 Mobil' && /mobil|tablet/.test(e.devices || '')) ||
+          (this.filter === '★ Favoriler' && this.favs.indexOf(e.id) >= 0);
         const okQ = !this.query || (e.title + ' ' + e.desc).toLocaleLowerCase('tr').indexOf(this.query) >= 0;
         card.hidden = !(okCat && okQ);
         if (!card.hidden) shown++;
       });
-      document.getElementById('empty').hidden = shown > 0;
+      const empty = document.getElementById('empty');
+      empty.hidden = shown > 0;
+      empty.textContent = this.filter === '★ Favoriler' ? 'Henüz favori yok. Kartlardaki ☆ işaretine dokunarak ekleyebilirsin.' : 'Bu filtrede oyun yok.';
+    },
+    favs: (function () { try { return JSON.parse(localStorage.getItem('retroarcade._favs')) || []; } catch (e) { return []; } })(),
+    toggleFav(id) {
+      const i = this.favs.indexOf(id);
+      if (i >= 0) this.favs.splice(i, 1); else this.favs.push(id);
+      try { localStorage.setItem('retroarcade._favs', JSON.stringify(this.favs)); } catch (e) { /* gizli mod */ }
+      document.querySelectorAll('.card[data-id="' + id + '"] .fav').forEach((b) => this.paintFav(b, id));
+      if (this.filter === '★ Favoriler') this.applyFilter();
+    },
+    paintFav(b, id) {
+      const on = this.favs.indexOf(id) >= 0;
+      b.textContent = on ? '★' : '☆';
+      b.classList.toggle('on', on);
+      b.title = on ? 'Favorilerden çıkar' : 'Favorilere ekle';
+    },
+    /** başlık altındaki ilerleme şeridi: toplam yıldız, oynanan oyun, rütbe + son oynananlar */
+    paintProgress() {
+      const box = document.getElementById('progress');
+      if (!box) return;
+      const m = meta.all();
+      let stars = 0, played = 0;
+      for (const e of this.entries) { const o = m[e.id]; if (!o) continue; if (o.n) played++; stars += o.st || 0; }
+      const RANKS = [[0, 'Acemi'], [10, 'Çaylak'], [40, 'Oyuncu'], [100, 'Usta'], [200, 'Şampiyon'], [350, 'Efsane']];
+      let r = 0; while (r < RANKS.length - 1 && stars >= RANKS[r + 1][0]) r++;
+      const next = RANKS[r + 1];
+      const badges = [];
+      if (played >= 5) badges.push('🧭 Kaşif');
+      if (played >= this.entries.length) badges.push('🏅 Hepsini Denedi');
+      if (this.favs.length >= 3) badges.push('💖 Sadık');
+      box.innerHTML = '<span class="pg-st">★ <b></b> yıldız</span><span class="pg-pl">🎮 <b></b> oyun denendi</span><span class="pg-rk">🏆 <b></b></span><span class="pg-bd"></span>';
+      box.querySelector('.pg-st b').textContent = stars;
+      box.querySelector('.pg-pl b').textContent = played + '/' + this.entries.length;
+      box.querySelector('.pg-rk b').textContent = RANKS[r][1] + (next ? ' (sonraki: ' + next[1] + ' ' + next[0] + '★)' : '');
+      box.querySelector('.pg-bd').textContent = badges.join('  ');
+      box.title = 'Yıldızlar oyunlardaki bölüm/lig yıldızlarından toplanır. Rütbeler: ' + RANKS.map((x) => x[1] + ' ' + x[0] + '★').join(', ');
+      // son oynananlar
+      const rec = document.getElementById('recent');
+      const list = this.entries.filter((e) => m[e.id] && m[e.id].t).sort((a, b) => m[b.id].t - m[a.id].t).slice(0, 5);
+      rec.hidden = !list.length;
+      rec.innerHTML = '<span class="rc-t">Son oynadıkların:</span>';
+      for (const e of list) {
+        const b = document.createElement('button');
+        b.className = 'chip rc';
+        b.textContent = e.title.split(':')[0];
+        b.style.borderColor = e.color || '';
+        b.onclick = () => { const c = document.querySelector('.card[data-id="' + e.id + '"]'); if (c) this.tryOpen(e.id, c); };
+        rec.appendChild(b);
+      }
+    },
+    randomGame() {
+      const pool = this.entries.filter((e) => !this.deviceLock(e));
+      if (!pool.length) return;
+      const m = meta.all();
+      // önce hiç oynanmamışlardan seç, yoksa hepsinden
+      const fresh = pool.filter((e) => !(m[e.id] && m[e.id].n));
+      const list = fresh.length ? fresh : pool;
+      const e = list[Math.floor(Math.random() * list.length)];
+      const c = document.querySelector('.card[data-id="' + e.id + '"]');
+      if (c) this.tryOpen(e.id, c);
     },
     buildGrid() {
       const grid = document.getElementById('grid');
@@ -508,6 +773,12 @@
           dev.chips.map((c) => '<span class="dchip d-' + c[1] + '">' + c[0] + '</span>').join('') +
           '<span class="dchip d-lock">🔒 Kilitli</span></div><div class="tags"></div><div class="stat none">Yükleniyor...</div></div>';
         card.querySelector('h3').textContent = e.title;
+        const fav = document.createElement('button');
+        fav.className = 'fav';
+        this.paintFav(fav, e.id);
+        fav.onclick = (ev) => { ev.stopPropagation(); this.toggleFav(e.id); };
+        fav.onkeydown = (ev) => ev.stopPropagation();
+        card.appendChild(fav);
         card.title = e.desc;
         const tags = card.querySelector('.tags');
         for (const t of e.tags) { const s = document.createElement('span'); s.className = 'tag'; s.textContent = t; tags.appendChild(s); }
@@ -527,6 +798,9 @@
       this.applySort();
       this.paintLocks();
       this.applyFilter();
+      this.paintProgress();
+      const rnd = document.getElementById('btn-random');
+      if (rnd) rnd.onclick = () => this.randomGame();
     },
     /** Bu cihazda oynanamayan oyun (ör. dokunmatik telefonda PC oyunu) -> kilitli */
     deviceLock(e) {
@@ -588,9 +862,22 @@
     paintCard(card, id) {
       this.drawCover(card, id, 0);
       const impl = this.impls[id], st = card.querySelector('.stat');
-      const txt = impl.stat ? impl.stat(store.get(id)) : '';
-      st.textContent = txt || 'Henüz oynanmadı';
-      st.classList.toggle('none', !txt);
+      const save = store.get(id);
+      const txt = impl.stat ? impl.stat(save) : '';
+      const stars = starsOf(impl, save);
+      meta.set(id, 'st', stars);
+      let none = '';
+      if (!txt) {
+        const played = (meta.all()[id] || {}).n;
+        // hiç oynanmamış oyunda (bilgisayarda) kısa kontrol özeti göster
+        const c = (impl.controls || []).slice(0, 2).map((x) => x[0] + ' ' + x[1]).join(' • ');
+        none = !played && c && !this.touchOn() ? '⌨ ' + c : played ? 'Oynandı' : 'Henüz oynanmadı';
+      }
+      st.textContent = (txt || none) + (stars && txt.indexOf('★') < 0 ? '  ★ ' + stars : '');
+      st.classList.toggle('none', !txt && !stars);
+      st.title = st.textContent;
+      clearTimeout(this._pgT);
+      this._pgT = setTimeout(() => this.paintProgress(), 60);
     },
     refreshCards() {
       document.querySelectorAll('.card[data-id]').forEach((c) => { if (this.impls[c.dataset.id]) this.paintCard(c, c.dataset.id); });
@@ -615,6 +902,17 @@
         ev.currentTarget.blur();
         if (this.current && this.current.inst) this.setPaused(!this.current.paused);
       };
+      const mbtn = document.getElementById('btn-music');
+      const mpaint = () => {
+        mbtn.innerHTML = '<span class="ic">🎵</span><span class="lbl"> Müzik ' + (Music.on ? 'Açık' : 'Kapalı') + '</span>';
+        mbtn.classList.toggle('off', !Music.on);
+      };
+      mbtn.onclick = (ev) => {
+        ev.currentTarget.blur(); Sound.init(); Music.setOn(!Music.on); mpaint();
+        const cur = this.current;
+        if (Music.on && cur && cur.inst && !cur.paused && !Music.playing) Music.play(cur.id, cur.entry.tags);
+      };
+      mpaint();
       const tbtn = document.getElementById('btn-touch');
       tbtn.onclick = (ev) => {
         ev.currentTarget.blur();
@@ -647,6 +945,15 @@
       });
       // oyun alanına dokununca (ör. "Space / Enter: devam" ekranları) tanımlı tuşu bas
       this.canvas.addEventListener('pointerdown', (ev) => {
+        const cur0 = this.current;
+        if (cur0 && cur0.inst && !cur0.paused && RG.hots.length) {
+          const r = this.canvas.getBoundingClientRect();
+          const x = (ev.clientX - r.left) * 960 / r.width, y = (ev.clientY - r.top) * 540 / r.height;
+          for (let i = RG.hots.length - 1; i >= 0; i--) {
+            const h = RG.hots[i];
+            if (x >= h[0] && x <= h[0] + h[2] && y >= h[1] && y <= h[1] + h[3]) { try { h[4](); } catch (e) { console.warn(e); } return; }
+          }
+        }
         if (ev.pointerType === 'mouse') return;
         const cur = this.current;
         if (cur && cur.inst && !cur.paused && cur.tap) keys.hit.add(cur.tap);
@@ -1008,6 +1315,8 @@
         modes: () => self.getModes(),
       };
       cur.t0 = performance.now();
+      RG.hots.length = 0;
+      Music.play(id, cur.entry.tags);
       this.restartAsk = 0; this.toast('');
       cur.inst = cur.impl.create(host);
     },
@@ -1051,6 +1360,7 @@
       const cur = this.current;
       if (!cur || !cur.inst) return;
       cur.paused = p;
+      if (p) Music.stop(); else Music.resume();
       const ov = document.getElementById('overlay');
       if (p) {
         ov.hidden = false;
@@ -1065,6 +1375,7 @@
       if (cur.inst && cur.inst.destroy) cur.inst.destroy();
       cancelAnimationFrame(this.raf);
       this.current = null;
+      Music.stop();
       RG.touchUI = false;
       document.getElementById('overlay').hidden = true;
       document.getElementById('overlay').onclick = null;
@@ -1075,9 +1386,13 @@
       if (!fromPop) history.pushState(null, '', location.pathname + location.search);
       this.refreshCards();
     },
+    keymap: (function () { try { return JSON.parse(localStorage.getItem('retroarcade._keymap')) || {}; } catch (e) { return {}; } })(),
     onKey(ev, isDown) {
+      if (this.keyCapture) { if (isDown) { ev.preventDefault(); this.keyCapture(ev.code); } return; }
       if (!this.current) return;
-      const code = ev.code;
+      // Ayarlar > Tuş değiştir: fiziksel tuş başka bir tuş gibi davranır
+      const code = this.keymap[ev.code] || ev.code;
+      if (code !== ev.code && (code === 'Tab' || code === 'Space' || code.indexOf('Arrow') === 0 || code === 'Enter')) ev.preventDefault();
       if (BLOCK.has(code)) ev.preventDefault();
       if (isDown) {
         Sound.init();
@@ -1102,6 +1417,7 @@
             keys.hit.clear();
             acc -= STEP;
           }
+          RG.hots.length = 0;
           cur.inst.draw(this.ctx);
         } else {
           acc = 0;

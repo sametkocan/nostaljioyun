@@ -125,3 +125,12 @@ Portal.register('id', {
 Ortak yardımcılar `RG` nesnesinde: `RG.text`, `RG.Particles`, `RG.clamp`, `RG.rand`, `RG.dist`, `RG.angleDiff`, `RG.rectsOverlap`.
 Yeni kategori gerekirse `app.js` içindeki `CATEGORIES` dizisine ekle.
 Fare kullanan oyunlar (Korsan Topu, Kule Savunma) fare dinleyicilerini `host.canvas` üzerine kendileri ekler ve `destroy()` içinde kaldırır.
+
+### Portal yardımcıları (oyunlar isteğe bağlı kullanır)
+
+- `RG.hot(x, y, w, h, fn)`: menü öğesini her karede çizerken çağır; oyun alanına dokunulunca / tıklanınca `fn` çalışır (dükkan, harita, görev listesi). `RG.pickOrPress(isSel, select, 'Space')` "dokun: seç, tekrar dokun: al" davranışını hazır verir.
+- `RG.touchUI`: dokunmatik tuşlar açıksa `true`. Oyun içi ipucunu buna göre yaz (`RG.touchUI ? 'ÇEVİR tuşu' : 'Space'`). `RG.text` ayrıca "Space / Enter: Tekrar" gibi yazıları dokunmatikte otomatik "Dokun: Tekrar" yapar.
+- `RG.cbMode` + `RG.cbMark(ctx, i, x, y, r, renk)`: Ayarlar'daki renk körü modu açıksa renkli parçaların üstüne i. renge özel şekil çiz.
+- Mod nesnesine `devices: 'tablet-pc'` eklenirse o mod telefonda kilitli görünür (ör. Mayın Tarlası Zor).
+- Yıldızlar: mod açıklamalarında `★★☆` üçlüleri ya da `★ 12/36` toplamı varsa ana sayfadaki toplam yıldız sayacı bunları otomatik sayar.
+- Müzik: her oyun, kimliğinden üretilen kendi chiptune döngüsünü çalar (üst barda 🎵, Ayarlar'da seviye).

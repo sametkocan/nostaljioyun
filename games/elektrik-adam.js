@@ -208,8 +208,27 @@
   /* =========================================================
      OYUN
      ========================================================= */
+  // Görevler: belirli dalgalardan başlayıp hedef dalgayı bitir.
+  // ★ görevi bitir  ★ canın %50+ iken bitir  ★ hedef komboyu yap
+  const MISSIONS = [
+    { n: 'İlk Devriye', start: 1, end: 3, combo: 10 },
+    { n: 'Gölge Avı', start: 2, end: 4, combo: 12 },
+    { n: 'Lordun Gölgesi', start: 4, end: 5, combo: 15 },
+    { n: 'Cam Kemik', start: 3, end: 5, combo: 12, hp: 50 },
+    { n: 'Ezici Geliyor', start: 6, end: 8, combo: 18 },
+    { n: 'Voltaj Lordu II', start: 9, end: 10, combo: 20 },
+    { n: 'Sert Darbeler', start: 6, end: 9, combo: 18, dmg: 1.5 },
+    { n: 'Hayalet Gecesi', start: 11, end: 13, combo: 22 },
+    { n: 'Maraton', start: 1, end: 12, combo: 30 },
+    { n: 'Son Efsane', start: 14, end: 15, combo: 30, hp: 70 },
+  ];
+  const mStars = (n) => '★★★'.slice(0, n) + '☆☆☆'.slice(0, 3 - n);
+
   function create(host) {
     const training = host.mode === 'antrenman';
+    const mi = /^G\d+$/.test(host.mode || '') ? +host.mode.slice(1) : -1;
+    const MS = mi >= 0 ? MISSIONS[mi] : null;
+    let won = false, earned = 0;
     const parts = new RG.Particles();
     const sv = host.load();
     const P = {
@@ -217,8 +236,9 @@
       ground: true, jumps: 0, airDash: false, state: 'idle', stateT: 0, walkT: 0, move: null, hits: new Set(), chain: 0, chainT: 0,
       inv: 0, dashCd: 0, dashEnd: -9, blockT: 0, buffer: null, bufferT: 0, special: null, dodged: false, after: [], lying: 0,
     };
+    if (MS && MS.hp) P.hp = P.maxHp = MS.hp;
     let enemies = [], eShots = [], pShots = [], waves = [], bolts = [], popups = [], rings = [], pickups = [];
-    let wave = 0, toSpawn = [], spawnT = 0, waveBreak = 1.5, waveBanner = 0, intro = null;
+    let wave = MS ? MS.start - 1 : 0, toSpawn = [], spawnT = 0, waveBreak = 1.5, waveBanner = 0, intro = null;
     let combo = 0, comboT = 0, bestCombo = 0, score = 0, kills = 0;
     let slowT = 0, slowScale = 1, hitstop = 0, shake = 0, flash = 0, flashColor = '#fff';
     let over = false, overT = 0, saved = false, clock = 0, lastTapL = -9, lastTapR = -9, moveName = null;
@@ -230,6 +250,13 @@
 
     /* ---------- Dalgalar ---------- */
     function startWave() {
+      if (MS && wave >= MS.end && !over) {
+        // görev tamam
+        won = true; over = true; overT = 0;
+        earned = 1 + (P.hp >= P.maxHp * 0.5 ? 1 : 0) + (bestCombo >= MS.combo ? 1 : 0);
+        host.sfx('win'); slowMo(1.2, 0.3);
+        return;
+      }
       wave++;
       toSpawn = [];
       const pool = Object.keys(UNLOCK).filter((k) => UNLOCK[k] <= wave);
@@ -309,7 +336,7 @@
         parts.burst(P.x + P.face * 15, P.y - 50, { n: 10, color: ['#00f0ff', '#fff'], speed: 160, life: 0.3 });
         host.sfx('bounce');
       } else {
-        P.hp -= dmg; P.inv = 0.6; combo = 0; P.drawFace = null;
+        P.hp -= dmg * (MS && MS.dmg ? MS.dmg : 1); P.inv = 0.6; combo = 0; P.drawFace = null;
         const dir = P.x > fromX ? 1 : -1;
         if (o.heavy || dmg >= 14) { setState(P, 'down'); P.vx = dir * 320; P.vy = -380; P.ground = false; }
         else { setState(P, 'hurt'); P.vx = dir * 240; P.vy = -160; P.ground = false; }
@@ -816,9 +843,14 @@
         if (!saved) {
           saved = true;
           host.save({ bestScore: Math.max(sv.bestScore || 0, score), bestWave: Math.max(sv.bestWave || 0, wave), bestCombo: Math.max(sv.bestCombo || 0, bestCombo) });
+          if (MS && won) {
+            const s = host.load(), st = (s.gst || []).slice();
+            st[mi] = Math.max(st[mi] || 0, earned);
+            host.save({ gst: st, gopen: Math.max(s.gopen || 0, Math.min(MISSIONS.length - 1, mi + 1)) });
+          }
         }
         for (let i = 0; i < enemies.length; i++) updateEnemy(enemies[i], edt, i);
-        if (overT > 1.5 && (host.hit('Space') || host.hit('Enter') || host.hit('KeyA'))) host.setMode(host.mode);
+        if (overT > 1.5 && (host.hit('Space') || host.hit('Enter') || host.hit('KeyA'))) host.setMode(MS && won && mi < MISSIONS.length - 1 ? 'G' + (mi + 1) : host.mode);
         return;
       }
 
@@ -997,6 +1029,13 @@
       }
       if (over && overT > 0.8) {
         ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 160, 960, 220);
+        if (MS && won) {
+          RG.text(ctx, 'GÖREV TAMAM!', 480, 205, { size: 46, color: '#39ff88', glow: '#39ff88' });
+          RG.text(ctx, MS.n + '   ' + mStars(earned) + '   •   ★ bitir  ★ can %50+  ★ ' + MS.combo + ' kombo', 480, 262, { size: 15, color: '#ffe94a' });
+          RG.text(ctx, 'Skor: ' + score + '   KO: ' + kills + '   En iyi kombo: ' + bestCombo, 480, 298, { size: 14, color: '#fff' });
+          if (overT > 1.5) RG.text(ctx, mi < MISSIONS.length - 1 ? 'Space / Enter: Sıradaki görev' : 'Space / Enter: Tekrar', 480, 340, { size: 14, color: '#00f0ff' });
+          return;
+        }
         RG.text(ctx, 'DEVRE DIŞI!', 480, 205, { size: 46, color: '#ff3d3d', glow: '#ff0033' });
         RG.text(ctx, 'Skor: ' + score + '   Dalga: ' + wave + '   KO: ' + kills + '   En iyi kombo: ' + bestCombo, 480, 262, { size: 17, color: '#fff' });
         RG.text(ctx, 'Rekor: ' + Math.max(sv.bestScore || 0, score) + '  (Dalga ' + Math.max(sv.bestWave || 0, wave) + ', Kombo ' + Math.max(sv.bestCombo || 0, bestCombo) + ')', 480, 298, { size: 14, color: '#ffe94a' });
@@ -1015,11 +1054,17 @@
         [{ k: 'KeyA', l: 'YUMRUK', c: '#00f0ff' }, { k: 'KeyS', l: 'TEKME', c: '#39ff88' }, { k: 'KeyD', l: 'ŞOK', c: '#ff2bd6' }],
       ],
     }),
-    modes: [
-      { id: 'dalga', label: 'Dalga Modu', sub: '7 düşman türü + boss dalgaları' },
-      { id: 'antrenman', label: 'Antrenman', sub: 'Hareket listesi • kukla rakipler' },
-    ],
-    stat(s) { return s.bestScore ? 'Rekor: ' + s.bestScore + ' • Dalga ' + (s.bestWave || 0) + ' • Kombo ' + (s.bestCombo || 0) : ''; },
+    modes(s) {
+      const st = s.gst || [], open = s.gopen || 0;
+      return [
+        { id: 'dalga', label: 'Dalga Modu', sub: '7 düşman türü + boss dalgaları' },
+        { id: 'antrenman', label: 'Antrenman', sub: 'Hareket listesi • kukla rakipler' },
+      ].concat(MISSIONS.map((m, i) => ({ id: 'G' + i, label: 'Görev ' + (i + 1) + ': ' + m.n, sub: i <= open ? mStars(st[i] || 0) + ' • dalga ' + m.start + '-' + m.end : 'Önceki görevi bitir', locked: i > open })));
+    },
+    stat(s) {
+      const tot = (s.gst || []).reduce((a, b) => a + (b || 0), 0);
+      return s.bestScore ? (tot ? 'Görev ★' + tot + '/' + MISSIONS.length * 3 + ' • ' : '') + 'Rekor: ' + s.bestScore + ' • Dalga ' + (s.bestWave || 0) : '';
+    },
     cover, create,
   });
 })();

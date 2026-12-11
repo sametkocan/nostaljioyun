@@ -620,6 +620,7 @@
       RG.text(ctx, '◆ ' + cry + ' kristal', 480, 92, { size: 20, color: flash > 0 ? '#ff3b5a' : '#5affff' });
       UPS.forEach((u, i) => {
         const y = 140 + i * 58, lvl = up[u.k] || 0, on = i === sel;
+        if (RG.hot) RG.hot(160, y - 24, 640, 48, RG.pickOrPress(() => sel === i, () => { sel = i; host.sfx('click'); }, 'Enter'));
         ctx.fillStyle = on ? 'rgba(0,240,255,.15)' : 'rgba(255,255,255,.04)'; ctx.fillRect(160, y - 24, 640, 48);
         if (on) { ctx.strokeStyle = CA; ctx.lineWidth = 2; ctx.strokeRect(160, y - 24, 640, 48); }
         RG.text(ctx, u.n, 180, y - 6, { size: 18, align: 'left', color: '#fff' });

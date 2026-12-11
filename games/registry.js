@@ -25,7 +25,7 @@ Portal.list([
   {
     id: 'labirent-tank',
     title: 'Labirent Tank Savaşı',
-    desc: 'Seken mermiler, lazer, saçma ve güdümlü füzeler. Bota karşı veya aynı klavyede 2 kişi.',
+    desc: 'Seken mermiler, lazer, saçma ve güdümlü füzeler. 10 komutanlık sefer (3 yıldız), bota karşı veya aynı klavyede 2 kişi.',
     tags: ['2 Kişilik', 'Aksiyon'],
     players: '1P / 2P',
     devices: 'mobil-pc',
@@ -34,7 +34,7 @@ Portal.list([
   {
     id: 'elektrik-adam',
     title: 'Elektrik Adam',
-    desc: 'Neon çöp adam arena dövüşü. 7 düşman türü, boss, zincir kombolar, kontra, atılma ve zaman bükme.',
+    desc: 'Neon çöp adam arena dövüşü. 7 düşman türü, boss, 10 yıldızlı görev, zincir kombolar, kontra, atılma ve zaman bükme.',
     tags: ['Aksiyon', 'Refleks'],
     players: '1P',
     devices: 'mobil-pc',
@@ -52,7 +52,7 @@ Portal.list([
   {
     id: 'kafa-topu',
     title: 'Kafa Topu: Arena Futbol',
-    desc: '60 saniyelik kafa futbolu. Falso, direk fiziği ve altın gol. Bota karşı veya 2 kişi.',
+    desc: '60 saniyelik kafa futbolu. Falso, direk fiziği ve altın gol. 10 rakipli lig (3 yıldız), bota karşı veya 2 kişi.',
     tags: ['Spor', '2 Kişilik'],
     players: '1P / 2P',
     devices: 'mobil-pc',

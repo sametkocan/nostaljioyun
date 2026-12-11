@@ -797,6 +797,7 @@
         for (let j = 0; j < 5; j++) {
           const i = wi * 5 + j, x = 290 + j * 126;
           const can = open && i + 1 <= un, sel = i === mapSel;
+          if (RG.hot) RG.hot(x, y + 4, 110, 52, RG.pickOrPress(() => mapSel === i, () => { mapSel = i; host.sfx('tick'); }));
           ctx.fillStyle = can ? '#14102a' : '#0b0918';
           ctx.fillRect(x, y + 4, 110, 52);
           ctx.strokeStyle = sel ? '#fff' : can ? Wd.acc : '#2a2550'; ctx.lineWidth = sel ? 3 : 1.5;
@@ -817,6 +818,7 @@
       SKINS.forEach((sk, i) => {
         const x = 60 + (i % 4) * 215, y = 110 + Math.floor(i / 4) * 190;
         const open = skinOpen(sk, s), sel = i === skinSel, cur = (s.skin || 'neon') === sk.id;
+        if (RG.hot) RG.hot(x, y, 195, 170, RG.pickOrPress(() => skinSel === i, () => { skinSel = i; host.sfx('tick'); }));
         ctx.fillStyle = '#0f0c22'; ctx.fillRect(x, y, 195, 170);
         ctx.strokeStyle = sel ? '#fff' : cur ? '#39ff88' : '#2a2550'; ctx.lineWidth = sel ? 3 : 2; ctx.strokeRect(x, y, 195, 170);
         const pts = [];

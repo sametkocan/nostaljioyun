@@ -46,6 +46,11 @@
       ctx.globalAlpha = 1; ctx.shadowBlur = 0;
       ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
       ctx.restore();
+      if (RG.cbMode && RG.cbMark) {
+        // renk körü modu: her ışığın kendi şekli (yer değiştirse de şekil ışıkla gider)
+        const span = Math.PI * 2 / n, a = -Math.PI / 2 + slot * span, rm = (RIN + ROUT) / 2 + (labels ? 34 : 0);
+        RG.cbMark(ctx, i, CX + Math.cos(a) * rm, CY + Math.sin(a) * rm, 18, on > 0.3 ? '#05030f' : 'rgba(255,255,255,.85)');
+      }
       if (labels) {
         const span = Math.PI * 2 / n, a = -Math.PI / 2 + slot * span, rm = (RIN + ROUT) / 2;
         RG.text(ctx, labels[slot], CX + Math.cos(a) * rm, CY + Math.sin(a) * rm, { size: 16, color: on > 0.3 ? '#05030f' : '#fff', shadow: false });

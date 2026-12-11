@@ -673,12 +673,14 @@
       RG.text(ctx, '● ' + S.gold + ' altın', 540, 122, { size: 16, color: '#ffe94a' });
       SHOP.forEach((it, i) => {
         const y = 154 + i * 38, on = S.sel === i, lvl = lv[it.k], mx = lvl >= it.max, p = price(it);
+        if (RG.hot) RG.hot(250, y - 17, 580, 34, RG.pickOrPress(() => S.sel === i, () => { S.sel = i; host.sfx('click'); }, 'Enter'));
         if (on) { ctx.fillStyle = 'rgba(255,210,63,.18)'; ctx.fillRect(250, y - 17, 580, 34); }
         RG.text(ctx, it.n + (it.max < 99 && it.max > 1 ? ' ' + lvl + '/' + it.max : ''), 262, y - 4, { size: 15, align: 'left', color: mx ? '#777' : '#fff' });
         RG.text(ctx, it.d, 262, y + 11, { size: 11, align: 'left', color: '#8f87bd' });
         RG.text(ctx, mx ? 'TAMAM' : '● ' + p, 820, y, { size: 15, align: 'right', color: mx ? '#39ff88' : S.gold >= p ? '#ffe94a' : '#666' });
       });
       const y = 154 + SHOP.length * 38 + 6, on = S.sel === SHOP.length;
+      if (RG.hot) RG.hot(400, y - 16, 280, 34, () => { S.sel = SHOP.length; RG.press('Enter'); });
       ctx.fillStyle = on ? '#ffd23f' : 'rgba(255,210,63,.25)'; ctx.fillRect(400, y - 16, 280, 34);
       RG.text(ctx, '⚔ ' + (S.wave + 1) + '. DALGAYI BAŞLAT', 540, y + 1, { size: 16, color: on ? '#000' : '#fff', shadow: !on });
       RG.text(ctx, '↑ ↓ seç  •  Enter / Space al', 540, 458, { size: 12, color: '#8f87bd' });

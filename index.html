@@ -31,6 +31,7 @@
         <span class="logo-main">NOSTALJİ</span><span class="logo-sub">OYUN</span>
       </div>
       <p class="tagline">Reklam yok • Üyelik yok • Sadece oyun</p>
+      <div class="progress" id="progress"></div>
       <div class="toolbar">
         <nav class="filters" id="filters" aria-label="Kategoriler"></nav>
         <input id="search" type="search" placeholder="Oyun ara..." autocomplete="off">
@@ -41,6 +42,7 @@
           <option value="son">Son oynadığım</option>
           <option value="az">A → Z</option>
         </select>
+        <button class="chip" id="btn-random" title="Rastgele bir oyun aç (önce hiç oynamadıkların)">🎲 Rastgele</button>
         <button class="chip" id="btn-settings" title="Ses, yedekleme, sıfırlama">⚙ Ayarlar</button>
       </div>
     </header>
@@ -52,6 +54,7 @@
     </div>
 
     <main>
+      <div class="recent" id="recent" hidden></div>
       <div class="grid" id="grid"></div>
       <p class="empty" id="empty" hidden>Bu filtrede oyun yok.</p>
     </main>
@@ -70,6 +73,7 @@
         <button class="btn" id="btn-pause" title="Duraklat (Esc)"><span class="ic">⏸</span><span class="lbl"> Duraklat</span></button>
         <button class="btn" id="btn-mode" title="Mod / Bölüm seç"><span class="ic">☰</span><span class="lbl"> Mod</span></button>
         <button class="btn" id="btn-sound" title="Ses Aç/Kapat">🔊 Ses</button>
+        <button class="btn" id="btn-music" title="Müzik Aç/Kapat">🎵 Müzik</button>
         <button class="btn" id="btn-touch" title="Ekrandaki dokunmatik tuşları aç/kapat">🎮 Tuşlar</button>
         <button class="btn" id="btn-full" title="Tam ekran"><span class="ic">⛶</span><span class="lbl"> Tam Ekran</span></button>
       </div>
