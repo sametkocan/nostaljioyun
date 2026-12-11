@@ -40,12 +40,17 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 | Kılıç Düellosu (üst/alt gard, aldatma, kusursuz kontra, 10 rakip) | 1P / 2P | 1P A/D, W/S, F • 2P ←/→, ↑/↓, Enter |
 | El Çekmece (vur / çek, çalım, erken çekme cezası, lig + sonsuz savunma) | 1P / 2P | 1P W vur, S çek • 2P ↑ vur, ↓ çek |
 | Vahşi Batı Düellosu (sahte işaretler, 10 kanun kaçağı, refleks testi) | 1P / 2P | 1P Space • 2P Enter |
+| Hapishane Kaçışı (co-op gizlilik bulmacası, 5 bölüm; lazer, gardiyan, kamera, sandık, kart) | 2P co-op / 1P (Tab ile karakter değiştir) | Koca: WASD • Çevik: Oklar • S / ↓ kol, dolap, in |
+| Uzay İkizleri (enerji bağlı iki gemi, 5 sektör + boss, Sonsuz, Hangar) | 2P co-op / 1P + bot | 1. gemi WASD + E • 2. gemi Oklar + Enter (süper ışın) |
+| Kale Savunma İkilisi (5 kale x 10 dalga, 3 boss, demirci, Sonsuz) | 2P co-op / 1P + bot (Tab) | Şövalye: WASD + Space (S kalkan) • Okçu: Oklar + Enter (tut-bırak) |
+| İkili Labirent Hırsızı (üstten gizlilik, iki şalter aynı anda, 5 bölüm) | 2P co-op / 1P (Tab ile hırsız değiştir) | 1P WASD + E ıslık • 2P Oklar + Enter ıslık |
+| Maden Arabası Ekibi (makas + nişancı, 5 maden x 5 tünel, Sonsuz koşu) | 2P co-op / 1P (rol seç, diğerini bot yapar) | Makas: W / S • Nişancı: ↑ ↓ + Enter |
 
 ### Telefon / Tablet / PC
 
 Site telefon, tablet ve bilgisayar ekranına uyum sağlar. Dokunmatik cihazda oyunlarda ekran tuşları (yön pedi + aksiyon tuşları) otomatik çıkar;
 üst bardaki 🎮 düğmesiyle açılıp kapatılabilir. Her kartta cihaz kutucukları var (📱 Mobil, 📲 Tablet, 💻 PC).
-Telefonda oynanamayan oyunlar listede görünür ama 🔒 Kilitli olur (Ateş ve Su telefonda kilitli; iki kişi tek ekranda oynandığı için tablet/PC gerekir).
+Telefonda oynanamayan oyunlar listede görünür ama 🔒 Kilitli olur. Telefonda kilitli olanlar (tablet/PC gerekir): Ateş ve Su, Kule Savunma (küçük fare menüleri), Hapishane Kaçışı ve İkili Labirent Hırsızı (iki karakterli hassas bulmaca haritaları).
 2 kişilik modlarda tuşlar ekranın iki köşesine bölünür (sol 1P, sağ 2P).
 
 Her oyunda: **R** yeniden başlat, **Esc** duraklat. Üst barda Ana Menü / Yeniden Başlat / Mod / Ses düğmeleri var.
