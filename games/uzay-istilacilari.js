@@ -531,7 +531,7 @@
       if (state === 'intro') {
         ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 220, W, 100);
         RG.text(ctx, isBossWave() ? '⚠ ANA GEMİ YAKLAŞIYOR ⚠' : 'DALGA ' + wave, 480, 258, { size: 34, color: isBossWave() ? '#ff2bd6' : '#39ff88', glow: isBossWave() ? '#ff2bd6' : '#39ff88' });
-        RG.text(ctx, 'Space: ateş   •   B / X: bomba (' + bombs + ')', 480, 296, { size: 14, color: '#fff' });
+        RG.text(ctx, (RG.touchUI ? 'ATEŞ   •   BOMBA (' : 'Space: ateş   •   B / X: bomba (') + bombs + ')', 480, 296, { size: 14, color: '#fff' });
       }
       if (state === 'clear') RG.text(ctx, 'DALGA TEMİZLENDİ!', 480, 270, { size: 34, color: '#ffe94a', glow: '#ffe94a' });
       if (state === 'over') {

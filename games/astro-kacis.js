@@ -651,7 +651,10 @@
 
     return {
       update, draw,
-      destroy() { cv.removeEventListener('pointerdown', pd); window.removeEventListener('pointerup', pu); window.removeEventListener('pointercancel', pu); },
+      destroy() {
+        // koşu ortasında menüye / ana sayfaya dönülürse toplanan altınlar kaybolmasın
+        if (state === 'play' || state === 'dead' || state === 'revive') { host.sfx = () => {}; endRun(); }
+        cv.removeEventListener('pointerdown', pd); window.removeEventListener('pointerup', pu); window.removeEventListener('pointercancel', pu); },
     };
   }
 

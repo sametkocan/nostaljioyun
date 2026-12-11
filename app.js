@@ -60,10 +60,22 @@
   RG.FONT = '"Lucida Console", "Courier New", Consolas, monospace';
 
   /** Neon yazı */
+  /** Dokunmatik tuşlar açıkken oyun içi klavye ipuçlarını dokunmaya çevirir
+      ("Space / Enter: Tekrar" -> "Dokun: Tekrar", "R: tekrar" -> "↻: tekrar"). */
+  RG.touchUI = false; RG.tapOK = false;
+  RG.touchText = function (str) {
+    if (typeof str !== 'string' || str.indexOf(':') < 0) return str;
+    if (RG.tapOK) str = str.replace(/(?:Space|Enter)(?:\s*\/\s*(?:Space|Enter|tık|dokun|tekrar dokun))*\s*:\s*/g, (m) => (/Enter|dokun/.test(m) ? 'Dokun: ' : m));
+    return str.replace(/(^|•\s*)R: /g, '$1↻: ');
+  };
   RG.text = function (ctx, str, x, y, o) {
     o = o || {};
+    if (RG.touchUI) str = RG.touchText(str);
+    let size = o.size || 20;
+    // küçük ekranda (oyun alanı küçültülmüşken) çok küçük yazıları biraz büyüt
+    if (RG.smallBoost && size < 13 && ctx.canvas && ctx.canvas.id === 'game-canvas') size += (13 - size) * 0.5;
     ctx.save();
-    ctx.font = (o.bold === false ? '' : 'bold ') + (o.size || 20) + 'px ' + RG.FONT;
+    ctx.font = (o.bold === false ? '' : 'bold ') + size + 'px ' + RG.FONT;
     ctx.textAlign = o.align || 'center';
     ctx.textBaseline = o.baseline || 'middle';
     if (o.shadow !== false) {
@@ -137,14 +149,21 @@
   const Sound = {
     ac: null, master: null, noiseBuf: null, last: {},
     muted: localStorage.getItem('retroarcade.muted') === '1',
+    vol: (function () { const v = parseFloat(localStorage.getItem('retroarcade.vol')); return isNaN(v) ? 1 : RG.clamp(v, 0, 1); })(),
+    gainNow() { return this.muted ? 0 : 0.5 * this.vol; },
     init() {
       if (this.ac) { if (this.ac.state === 'suspended') this.ac.resume(); return; }
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       this.ac = new AC();
       this.master = this.ac.createGain();
-      this.master.gain.value = this.muted ? 0 : 0.5;
-      this.master.connect(this.ac.destination);
+      this.master.gain.value = this.gainNow();
+      // kompresör: patlama gibi yüksek efektler diğerlerini bastırmasın
+      const comp = this.ac.createDynamicsCompressor ? this.ac.createDynamicsCompressor() : null;
+      if (comp) {
+        comp.threshold.value = -18; comp.knee.value = 12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.2;
+        this.master.connect(comp); comp.connect(this.ac.destination);
+      } else this.master.connect(this.ac.destination);
       const len = this.ac.sampleRate;
       this.noiseBuf = this.ac.createBuffer(1, len, this.ac.sampleRate);
       const d = this.noiseBuf.getChannelData(0);
@@ -153,7 +172,12 @@
     setMuted(m) {
       this.muted = m;
       localStorage.setItem('retroarcade.muted', m ? '1' : '0');
-      if (this.master) this.master.gain.value = m ? 0 : 0.5;
+      if (this.master) this.master.gain.value = this.gainNow();
+    },
+    setVol(v) {
+      this.vol = RG.clamp(v, 0, 1);
+      try { localStorage.setItem('retroarcade.vol', String(this.vol)); } catch (e) { /* gizli mod */ }
+      if (this.master) this.master.gain.value = this.gainNow();
     },
     tone(o) {
       const ac = this.ac, t = ac.currentTime + (o.delay || 0);
@@ -243,6 +267,7 @@
     },
 
     boot() {
+      this.bindSettings();
       this.buildFilters();
       this.buildGrid();
       // Oyun dosyaları tembel yüklenir: kart ekrana yaklaşınca (kapak için) ya da oyun açılınca.
@@ -284,6 +309,90 @@
         if (this.current) this.close(true);
         this.open(id);
       });
+    },
+
+    /* ---------- Ayarlar: ses seviyesi, ilerleme yedeği, oyun sıfırlama ---------- */
+    bindSettings() {
+      const btn = document.getElementById('btn-settings'), box = document.getElementById('settings');
+      if (!btn || !box) return;
+      btn.onclick = () => { this.renderSettings(); box.hidden = false; };
+      box.addEventListener('click', (ev) => { if (ev.target === box) box.hidden = true; });
+      window.addEventListener('keydown', (ev) => { if (ev.code === 'Escape' && !box.hidden) box.hidden = true; });
+    },
+    renderSettings() {
+      const box = document.getElementById('settings');
+      const opts = this.entries.map((e) => '<option value="' + e.id + '"></option>').join('');
+      box.innerHTML =
+        '<div class="modal-in">' +
+        '<button class="modal-x" aria-label="Kapat">✕</button><h2>⚙ AYARLAR</h2>' +
+        '<section><h3>🔊 Ses</h3>' +
+        '<label class="row">Efekt sesi <input type="range" id="set-vol" min="0" max="100" step="5"><b id="set-vol-v"></b></label>' +
+        '<label class="row" id="set-mus-row">Müzik <input type="range" id="set-mus" min="0" max="100" step="5"><b id="set-mus-v"></b></label>' +
+        '</section>' +
+        '<section><h3>💾 İlerleme yedeği</h3>' +
+        '<p>Yıldızlar, rekorlar, jetonlar ve yükseltmeler sadece bu tarayıcıda saklanır. Yedeği indirip başka cihazda ya da tarayıcı verisi silinince geri yükleyebilirsin.</p>' +
+        '<div class="row"><button class="btn" id="set-exp">⬇ Yedeği indir</button><button class="btn" id="set-imp">⬆ Yedeği yükle</button><input type="file" id="set-file" accept=".json,application/json" hidden></div>' +
+        '<p class="msg" id="set-msg"></p></section>' +
+        '<section><h3>🗑 Oyun ilerlemesini sıfırla</h3>' +
+        '<div class="row"><select id="set-game">' + opts + '</select><button class="btn danger" id="set-reset">Sıfırla</button></div>' +
+        '<p class="msg" id="set-rmsg"></p></section></div>';
+      box.querySelectorAll('#set-game option').forEach((o, i) => { o.textContent = this.entries[i].title; });
+      box.querySelector('.modal-x').onclick = () => { box.hidden = true; };
+      const vol = box.querySelector('#set-vol'), vv = box.querySelector('#set-vol-v');
+      vol.value = Math.round(Sound.vol * 100); vv.textContent = vol.value + '%';
+      vol.oninput = () => { Sound.init(); Sound.setVol(vol.value / 100); vv.textContent = vol.value + '%'; };
+      vol.onchange = () => Sound.play('coin');
+      const mrow = box.querySelector('#set-mus-row');
+      if (RG.music) {
+        const mus = box.querySelector('#set-mus'), mv = box.querySelector('#set-mus-v');
+        mus.value = Math.round(RG.music.vol * 100); mv.textContent = mus.value + '%';
+        mus.oninput = () => { RG.music.setVol(mus.value / 100); mv.textContent = mus.value + '%'; };
+      } else mrow.hidden = true;
+      const msg = box.querySelector('#set-msg');
+      box.querySelector('#set-exp').onclick = () => {
+        const data = {};
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf('retroarcade.') === 0) data[k] = localStorage.getItem(k);
+        }
+        const blob = new Blob([JSON.stringify({ site: 'NostaljiOyun', v: 1, date: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'nostaljioyun-yedek-' + new Date().toISOString().slice(0, 10) + '.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+        msg.textContent = '✔ Yedek indirildi (' + Object.keys(data).length + ' kayıt).';
+      };
+      const file = box.querySelector('#set-file');
+      box.querySelector('#set-imp').onclick = () => file.click();
+      file.onchange = () => {
+        const f = file.files && file.files[0];
+        if (!f) return;
+        const rd = new FileReader();
+        rd.onload = () => {
+          try {
+            const j = JSON.parse(rd.result);
+            if (!j || j.site !== 'NostaljiOyun' || typeof j.data !== 'object') throw new Error('biçim');
+            let n = 0;
+            for (const k in j.data) if (k.indexOf('retroarcade.') === 0 && typeof j.data[k] === 'string') { localStorage.setItem(k, j.data[k]); n++; }
+            msg.textContent = '✔ ' + n + ' kayıt yüklendi. Sayfa yenileniyor...';
+            setTimeout(() => location.reload(), 900);
+          } catch (e) { msg.textContent = '✖ Bu dosya bir NostaljiOyun yedeği değil.'; }
+        };
+        rd.readAsText(f);
+        file.value = '';
+      };
+      const sel = box.querySelector('#set-game'), rb = box.querySelector('#set-reset'), rmsg = box.querySelector('#set-rmsg');
+      let armed = '';
+      sel.onchange = () => { armed = ''; rb.textContent = 'Sıfırla'; };
+      rb.onclick = () => {
+        const id = sel.value, e = this.entries.find((x) => x.id === id);
+        if (armed !== id) { armed = id; rb.textContent = 'Emin misin? Tekrar bas'; rmsg.textContent = e.title + ' oyunundaki tüm ilerleme silinecek.'; return; }
+        try { localStorage.removeItem('retroarcade.' + id); } catch (er) { /* gizli mod */ }
+        armed = ''; rb.textContent = 'Sıfırla';
+        rmsg.textContent = '✔ ' + e.title + ' sıfırlandı.';
+        this.refreshCards();
+      };
     },
 
     /* ---------- Tembel yükleme ---------- */
@@ -460,7 +569,20 @@
       const impl = this.impls[id];
       ctx.save();
       if (impl && impl.cover) impl.cover(ctx, cv.width, cv.height, t);
-      else { ctx.fillStyle = '#0b0918'; ctx.fillRect(0, 0, cv.width, cv.height); RG.text(ctx, '...', 160, 100, { size: 40, color: '#3a2c74' }); }
+      else {
+        // oyun dosyası henüz yüklenmedi: oyunun renginde basit yer tutucu (ad + nokta animasyonu yok, sabit)
+        const e = this.entries.find((x) => x.id === id) || {};
+        const col = e.color || '#00f0ff';
+        const g = ctx.createLinearGradient(0, 0, 0, cv.height);
+        g.addColorStop(0, '#0b0918'); g.addColorStop(1, '#1a1338');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, cv.width, cv.height);
+        ctx.globalAlpha = 0.25; ctx.fillStyle = col;
+        for (let i = 0; i < 6; i++) ctx.fillRect(0, 150 + i * 9, cv.width, 3);
+        ctx.globalAlpha = 1;
+        const words = (e.title || '').split(':')[0].toLocaleUpperCase('tr').split(' ');
+        const lines = words.length > 2 ? [words.slice(0, Math.ceil(words.length / 2)).join(' '), words.slice(Math.ceil(words.length / 2)).join(' ')] : words.length === 2 && words.join(' ').length > 12 ? words : [words.join(' ')];
+        lines.forEach((ln, i) => RG.text(ctx, ln, 160, 92 + (i - (lines.length - 1) / 2) * 34, { size: 26, color: col, glow: col }));
+      }
       ctx.restore();
     },
     paintCard(card, id) {
@@ -479,9 +601,9 @@
     bindStage() {
       this.canvas = document.getElementById('game-canvas');
       this.ctx = this.canvas.getContext('2d');
-      document.getElementById('btn-home').onclick = () => this.close();
+      document.getElementById('btn-home').onclick = (ev) => { ev.currentTarget.blur(); this.confirmAct('home', 'Ana menüye dönmek için ◀ düğmesine tekrar bas', () => this.close()); };
       document.getElementById('btn-restart').onclick = (ev) => { ev.currentTarget.blur(); this.askRestart(); };
-      document.getElementById('btn-mode').onclick = (ev) => { ev.currentTarget.blur(); this.showModes(); };
+      document.getElementById('btn-mode').onclick = (ev) => { ev.currentTarget.blur(); this.confirmAct('mode', 'Mod menüsüne dönmek için ☰ düğmesine tekrar bas', () => this.showModes()); };
       const snd = document.getElementById('btn-sound');
       const paint = () => {
         snd.innerHTML = Sound.muted ? '<span class="ic">🔇</span><span class="lbl"> Ses Kapalı</span>' : '<span class="ic">🔊</span><span class="lbl"> Ses Açık</span>';
@@ -543,6 +665,7 @@
     applyTouch() {
       const on = this.touchOn();
       document.body.classList.toggle('touch-ui', on);
+      RG.touchUI = on && !!this.current;
       document.body.classList.toggle('can-touch', on || this.touchSeen || navigator.maxTouchPoints > 0);
       const b = document.getElementById('btn-touch');
       b.innerHTML = '<span class="ic">🎮</span><span class="lbl"> Tuşlar ' + (on ? 'Açık' : 'Kapalı') + '</span>';
@@ -669,6 +792,7 @@
       const t = cur.impl.touch;
       const spec = (typeof t === 'function' ? t(cur.mode) : t) || {};
       cur.tap = spec.tap === undefined ? 'Enter' : spec.tap;
+      RG.tapOK = !!cur.tap; RG.touchUI = this.touchOn();
       const item = (it) => {
         if (it.col) {
           const d = document.createElement('div');
@@ -750,9 +874,19 @@
       const hasCtrls = !layer.classList.contains('empty');
       if (touch && hasCtrls) this.scaleTouch(layer, portrait);
       if (portrait && hasCtrls) h -= document.getElementById('touch').offsetHeight + 10;
-      const s = Math.max(0.1, Math.min(w / 960, h / 540));
+      let s = Math.max(0.1, Math.min(w / 960, h / 540));
+      if (touch && hasCtrls && !portrait) {
+        // yatay ekranda yan tuşlar oyunun üstüne binmesin: gerekirse oyunu en fazla %12 küçült
+        let side = 0;
+        layer.querySelectorAll('.tc-side').forEach((el) => { side = Math.max(side, el.offsetWidth); });
+        const avoid = (w - 2 * (side + 6)) / 960;
+        if (avoid < s) s = Math.max(avoid, s * 0.88);
+      }
       this.canvas.style.width = Math.floor(960 * s) + 'px';
       this.canvas.style.height = Math.floor(540 * s) + 'px';
+      RG.smallBoost = touch && s < 0.8;
+      // dikey ekranda oyunu tuşların üstündeki boşluğun ortasına al (üstte sıkışıp kalmasın)
+      this.canvas.style.marginTop = portrait ? Math.max(0, Math.floor((h - 540 * s) / 2)) + 'px' : '';
     },
     // tuşlar ekrana sığmazsa (ör. dikey telefonda 2 kişilik) orantılı küçült
     scaleTouch(layer, portrait) {
@@ -793,6 +927,23 @@
       if (impl.modes) this.showModes(); else this.start(null);
       this.loop();
     },
+    /** Nasıl oynanır: oyunun açıklaması + kontroller (dokunmatikte ekrandaki tuş adları) */
+    helpHTML(withDesc, open) {
+      const cur = this.current;
+      if (!cur) return '';
+      const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+      let keys = '';
+      if (this.touchOn()) {
+        keys = '<li>Ekrandaki tuşları kullan. Bekleme ekranlarında oyuna dokunmak devam ettirir.</li>';
+      } else {
+        for (const [k, l] of cur.impl.controls || []) keys += '<li><kbd>' + esc(k) + '</kbd> ' + esc(l) + '</li>';
+        keys += '<li><kbd>Esc</kbd> Duraklat</li><li><kbd>R</kbd> Yeniden başlat (2 kez)</li>';
+      }
+      const body = (withDesc ? '<p class="help-desc">' + esc(cur.entry.desc) + '</p>' : '') + '<ul class="help-keys">' + keys + '</ul>';
+      return withDesc
+        ? '<details class="help"' + (open ? ' open' : '') + '><summary>❔ Nasıl oynanır</summary>' + body + '</details>'
+        : '<div class="help">' + body + '</div>';
+    },
     getModes() {
       const m = this.current.impl.modes;
       return typeof m === 'function' ? m(store.get(this.current.id)) : m;
@@ -804,8 +955,16 @@
       cur.inst = null;
       const ov = document.getElementById('overlay');
       ov.hidden = false;
-      ov.innerHTML = '<h2></h2><p>Bir mod seç</p><div class="mode-list"></div>';
+      // ilk açılışta "Nasıl oynanır" açık gelir, sonra kapalı (tıklayınca açılır)
+      const first = ((meta.all()[cur.id] || {}).n || 0) <= 1;
+      ov.innerHTML = '<h2></h2><p>Bir mod seç</p><div class="mode-list"></div>' + this.helpHTML(true, first);
       ov.querySelector('h2').textContent = cur.entry.title;
+      // uzun mod listesinde aşağıda daha fazlası olduğunu göster
+      const more = document.createElement('div');
+      more.className = 'more-hint'; more.textContent = '▼ Aşağıda daha fazlası var';
+      ov.appendChild(more);
+      const upd = () => { more.hidden = ov.scrollTop + ov.clientHeight >= ov.scrollHeight - 8; };
+      ov.onscroll = upd; setTimeout(upd, 30);
       const list = ov.querySelector('.mode-list');
       const modes = this.getModes();
       if (modes.length > 9) list.classList.add('many');
@@ -860,17 +1019,21 @@
     },
     /** yeniden başlatma: ilk basışta uyarı, 2.5 sn içinde ikinci basışta başlat.
         Oyun 5 sn'den kısa süredir açıksa (ör. hemen tekrar dene) onay sormaz. */
-    restartAsk: 0,
+    restartAsk: 0, askKind: '',
     askRestart() {
+      this.confirmAct('restart', this.touchOn() ? 'Baştan başlamak için ↻ düğmesine tekrar bas' : 'Baştan başlamak için R\'ye tekrar bas', () => this.restart());
+    },
+    /** oyun 5 sn'den uzun süredir oynanıyorsa ilerlemeyi silen işlemden önce ikinci basış ister */
+    confirmAct(kind, msg, fn) {
       const cur = this.current;
       if (!cur) return;
       const now = performance.now();
-      if (!cur.inst || now - (cur.t0 || 0) < 5000 || (this.restartAsk && now - this.restartAsk < 2500)) {
+      if (!cur.inst || cur.paused || now - (cur.t0 || 0) < 5000 || (this.restartAsk && this.askKind === kind && now - this.restartAsk < 2500)) {
         this.restartAsk = 0; this.toast('');
-        return this.restart();
+        return fn();
       }
-      this.restartAsk = now;
-      this.toast(this.touchOn() ? 'Baştan başlamak için ↻ düğmesine tekrar bas' : 'Baştan başlamak için R\'ye tekrar bas', 2500);
+      this.restartAsk = now; this.askKind = kind;
+      this.toast(msg, 2500);
     },
     toast(msg, ms) {
       let el = document.getElementById('toast');
@@ -891,7 +1054,7 @@
       const ov = document.getElementById('overlay');
       if (p) {
         ov.hidden = false;
-        ov.innerHTML = '<h2>DURAKLATILDI</h2><p>Devam etmek için Esc veya ekrana dokun / tıkla</p>';
+        ov.innerHTML = '<h2>DURAKLATILDI</h2><p>Devam etmek için Esc veya ekrana dokun / tıkla</p>' + this.helpHTML(false);
         this.touchRelease();
         ov.onclick = () => this.setPaused(false);
       } else { ov.hidden = true; ov.onclick = null; }
@@ -902,6 +1065,7 @@
       if (cur.inst && cur.inst.destroy) cur.inst.destroy();
       cancelAnimationFrame(this.raf);
       this.current = null;
+      RG.touchUI = false;
       document.getElementById('overlay').hidden = true;
       document.getElementById('overlay').onclick = null;
       this.touchRelease();

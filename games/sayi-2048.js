@@ -458,8 +458,9 @@
     controls: [['Oklar / WASD / kaydır', 'Kaydır'], ['U', 'Geri al'], ['B', 'Bomba'], ['K', 'Karıştır']],
     touch: () => ({
       tap: false,
-      left: [[{ dpad: ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'] }]],
-      right: [[{ k: 'KeyU', l: '↶', c: '#39ff88' }, { k: 'KeyB', l: '✸', c: '#ff3b3b' }, { k: 'KeyK', l: '⇄', c: '#00f0ff' }], [{ k: 'Space', l: 'TAMAM', c: '#ffe94a' }]],
+      // taşlar parmakla kaydırılır (yön pedi gerekmez); güçler solda dar bir sütunda
+      left: [[{ col: [{ k: 'KeyU', l: '↶', c: '#39ff88' }, { k: 'KeyB', l: '✸', c: '#ff3b3b' }, { k: 'KeyK', l: '⇄', c: '#00f0ff' }] }]],
+      right: [[{ k: 'Space', l: 'TAMAM', c: '#ffe94a' }]],
     }),
     modes(save) {
       let st = 0; for (const k in save.mStars || {}) st += save.mStars[k];

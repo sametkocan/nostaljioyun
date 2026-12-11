@@ -992,8 +992,8 @@
           RG.text(ctx, d, 126, 86 + i * 17, { size: 11, color: '#ddd', align: 'left', shadow: false });
         });
       } else if (wave <= 1 && clock < 9 && !over) {
-        RG.text(ctx, 'A/S zincirleri • ↑+A aşırma • ↓+S süpürme • Shift / ←← atılma', 480, 300, { size: 13, color: '#ccc' });
-        RG.text(ctx, 'D şimşek topu • →+D atılım • ↓+D halka • ↑+D süper • F zaman bükme', 480, 322, { size: 13, color: '#8f87bd' });
+        RG.text(ctx, RG.touchUI ? 'YUMRUK/TEKME zincirleri • ↑+YUMRUK aşırma • ↓+TEKME süpürme • ATIL: atılma' : 'A/S zincirleri • ↑+A aşırma • ↓+S süpürme • Shift / ←← atılma', 480, 300, { size: 13, color: '#ccc' });
+        RG.text(ctx, RG.touchUI ? 'ŞOK: şimşek topu • →+ŞOK atılım • ↓+ŞOK halka • ↑+ŞOK süper • ZAMAN: zaman bükme' : 'D şimşek topu • →+D atılım • ↓+D halka • ↑+D süper • F zaman bükme', 480, 322, { size: 13, color: '#8f87bd' });
       }
       if (over && overT > 0.8) {
         ctx.fillStyle = 'rgba(0,0,0,.6)'; ctx.fillRect(0, 160, 960, 220);

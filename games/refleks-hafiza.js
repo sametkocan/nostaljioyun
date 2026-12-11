@@ -195,7 +195,8 @@
       for (let s = 0; s < n; s++) if (slotKeys[s].some((k) => host.hit(k))) return order[s];
       return null;
     }
-    const labelsFor = () => (n === 4 ? ['↑ 1', '→ 2', '↓ 3', '← 4'] : ['1 Q', '2 W', '3 E', '4 D', '5 S', '6 A']);
+    // dokunmatikte ışıkların üstünde klavye tuşu yazmaz (ışığa doğrudan dokunulur)
+    const labelsFor = () => (RG.touchUI ? null : n === 4 ? ['↑ 1', '→ 2', '↓ 3', '← 4'] : ['1 Q', '2 W', '3 E', '4 D', '5 S', '6 A']);
 
     reset();
 

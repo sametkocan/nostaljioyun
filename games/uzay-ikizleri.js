@@ -570,7 +570,7 @@
       ctx.fillStyle = '#222'; ctx.fillRect(760, 9, 180, 12);
       ctx.fillStyle = S.supT > 0 ? '#fff' : S.sup >= 1 ? (Math.sin(S.t * 10) > 0 ? '#ffe94a' : '#ff2bd6') : '#a07aff';
       ctx.fillRect(760, 9, 180 * (S.supT > 0 ? S.supT / (5 + up.sup * 1.5) : S.sup), 12);
-      RG.text(ctx, S.sup >= 1 ? 'SÜPER HAZIR (E/Enter)' : 'SÜPER', 850, 15, { size: 10, color: '#000', shadow: false });
+      RG.text(ctx, S.sup >= 1 ? (RG.touchUI ? 'SÜPER HAZIR' : 'SÜPER HAZIR (E/Enter)') : 'SÜPER', 850, 15, { size: 10, color: '#000', shadow: false });
       if (!endless && S.phase === 'fight') { ctx.fillStyle = '#333'; ctx.fillRect(0, TOP - 3, W, 3); ctx.fillStyle = SEC.boss.col; ctx.fillRect(0, TOP - 3, W * Math.min(1, S.phT / SEC.dur), 3); }
       if (S.phase === 'intro') {
         RG.text(ctx, endless ? 'SONSUZ UZAY' : 'SEKTÖR ' + (sec + 1) + ': ' + SEC.n.toLocaleUpperCase('tr'), 480, 210, { size: 40, color: '#fff', glow: CA });

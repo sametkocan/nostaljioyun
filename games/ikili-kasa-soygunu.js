@@ -546,7 +546,7 @@
       RG.text(ctx, (lv + 1) + '. ' + L.name + (solo ? ' (Tek)' : ''), 12, 14, { size: 14, align: 'left', color: '#39ff88' });
       RG.text(ctx, '⏱ ' + fmt(S.time) + ' / ' + fmt(L.par), 420, 14, { size: 14, color: S.time <= L.par ? '#fff' : '#ff8a8a' });
       RG.text(ctx, '◆ ' + S.deliv + '/' + L.need + (S.total > L.need ? ' (+' + (S.total - L.need) + ' bonus)' : ''), 600, 14, { size: 14, color: '#7ad8ff' });
-      RG.text(ctx, solo ? 'Tab: değiştir • E: ıslık' : 'E / Enter: ıslık', W - 10, 14, { size: 12, align: 'right', color: '#8f87bd' });
+      RG.text(ctx, RG.touchUI ? (solo ? '⇄ değiştir • ISLIK' : 'ISLIK') : solo ? 'Tab: değiştir • E: ıslık' : 'E / Enter: ıslık', W - 10, 14, { size: 12, align: 'right', color: '#8f87bd' });
       if (S.msg && S.state === 'play') {
         ctx.globalAlpha = Math.min(1, S.msg.t);
         ctx.fillStyle = 'rgba(10,8,20,.85)'; ctx.fillRect(130, 40, 700, 28);
