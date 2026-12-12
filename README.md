@@ -45,6 +45,11 @@ tüm sesler Web Audio API ile anlık sentezlenir.
 | Kale Savunma İkilisi (5 kale x 10 dalga, 3 boss, demirci, Sonsuz) | 2P co-op / 1P + bot (Tab) | Şövalye: WASD + Space (S kalkan) • Okçu: Oklar + Enter (tut-bırak) |
 | İkili Labirent Hırsızı (üstten gizlilik, iki şalter aynı anda, 5 bölüm) | 2P co-op / 1P (Tab ile hırsız değiştir) | 1P WASD + E ıslık • 2P Oklar + Enter ıslık |
 | Maden Arabası Ekibi (makas + nişancı, 5 maden x 5 tünel, Sonsuz koşu) | 2P co-op / 1P (rol seç, diğerini bot yapar) | Makas: W / S • Nişancı: ↑ ↓ + Enter |
+| Buz Kırma: Düşen Zemin (katlı altıgen arena, karo 1 sn'de çöker, 6 arena, 10 aşamalı turnuva) | 1P - 4P (botlu) | 1P WASD + Space zıpla • 2P Oklar + Enter • 3P IJKL + O • 4P Num 8456 + Num0 (TFGH + Y) |
+| Bomba Pası: Sıcak Patates (geri sayan dinamit, dokun-devret-hızlan, 5 arena, turnuva) | 1P - 4P (botlu) | Aynı tuşlar • yukarı zıpla, aşağı platformdan in, aksiyon atıl |
+| Yakar Top Arenası (duvardan sekip hızlanan toplar, yakalama, 5 arena, turnuva) | 1P - 4P (botlu) | Aynı tuşlar • aksiyon: top varsa fırlat, yoksa yakala |
+| Kralın Tepesi (yer değiştiren taç alanı, 100 puan, yumruk + güçlü yumruk, 4 harita, turnuva) | 1P - 4P (botlu) | Aynı tuşlar • aksiyon: yumruk (basılı tut: güçlü) |
+| Halat Çekme & Hızlı Tuş Kaosu (timsah gölü / lav, hızlı tuş anları, 4 arena, turnuva) | 1v1 / 2v2 (botlu) | 1P A/D çek, W/S hızlı tuş • 2P ←/→, ↑/↓ • 3P J/L, I/K • 4P Num4/6, Num8/5 |
 
 ### Telefon / Tablet / PC
 
